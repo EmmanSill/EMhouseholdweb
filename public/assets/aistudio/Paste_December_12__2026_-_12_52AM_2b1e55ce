@@ -1,0 +1,852 @@
+## Table `households`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `invite_code` | `text` |  Unique |
+| `currency_symbol` | `text` |  |
+| `owner_user_id` | `uuid` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_members`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `household_id` | `uuid` |  |
+| `user_id` | `uuid` |  Nullable |
+| `member_id` | `text` |  |
+| `display_name` | `text` |  |
+| `role` | `text` |  |
+| `is_admin` | `bool` |  |
+| `avatar_color_hex` | `text` |  |
+| `roles_visibility_mode` | `text` |  |
+| `permissions_json` | `jsonb` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_settings`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `household_id` | `uuid` | Primary |
+| `branding_json` | `jsonb` |  |
+| `quiet_hours_json` | `jsonb` |  |
+| `rules_json` | `jsonb` |  |
+| `preferences_json` | `jsonb` |  |
+| `updated_by` | `uuid` |  Nullable |
+| `updated_at` | `timestamptz` |  |
+
+## Table `admin_audit_logs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `actor_name` | `text` |  |
+| `action` | `text` |  |
+| `summary` | `text` |  |
+| `occurred_at` | `timestamptz` |  |
+
+## Table `household_activity_events`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `category` | `text` |  |
+| `action` | `text` |  |
+| `actor_name` | `text` |  |
+| `summary` | `text` |  |
+| `deep_link` | `text` |  |
+| `occurred_at` | `timestamptz` |  |
+
+## Table `recipes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `category` | `text` |  |
+| `prep_minutes` | `int4` |  |
+| `servings` | `int4` |  |
+| `image_storage_path` | `text` |  |
+| `ingredients_json` | `jsonb` |  |
+| `instructions_json` | `jsonb` |  |
+| `tags_json` | `jsonb` |  |
+| `is_favorite` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `planned_meals`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `date_iso` | `text` |  |
+| `meal_slot` | `text` |  |
+| `recipe_id` | `text` |  |
+| `recipe_title` | `text` |  |
+| `prep_status` | `text` |  |
+| `assigned_member_name` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `inventory_items`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `quantity` | `float8` |  |
+| `unit` | `text` |  |
+| `storage_location` | `text` |  |
+| `expiration_date` | `text` |  |
+| `needs_restock` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `groceries`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `quantity` | `float8` |  |
+| `unit` | `text` |  |
+| `is_purchased` | `bool` |  |
+| `storage_location` | `text` |  |
+| `restock_reason` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `food_waste_records`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `item_name` | `text` |  |
+| `reason` | `text` |  |
+| `estimated_cost_cents` | `int4` |  |
+| `recorded_date` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `chores`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `zone` | `text` |  |
+| `assigned_member_name` | `text` |  |
+| `due_date` | `text` |  |
+| `due_time` | `text` |  |
+| `points` | `int4` |  |
+| `status` | `text` |  |
+| `is_deleted` | `bool` |  |
+| `proof_photo_path` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `chore_rewards`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `points_cost` | `int4` |  |
+| `description` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `chore_supplies`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `quantity` | `float8` |  |
+| `unit` | `text` |  |
+| `stock_level` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `maintenance_tasks`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `system_category` | `text` |  |
+| `assigned_member_name` | `text` |  |
+| `due_date` | `text` |  |
+| `schedule_type` | `text` |  |
+| `status` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_notes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `body` | `text` |  |
+| `is_completed` | `bool` |  |
+| `is_pinned` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `calendar_events`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `date_iso` | `text` |  |
+| `time_label` | `text` |  |
+| `category` | `text` |  |
+| `notes` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `finance_accounts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `account_type` | `text` |  |
+| `scope` | `text` |  |
+| `institution_name` | `text` |  |
+| `balance_cents` | `int8` |  |
+| `annual_yield_percent` | `float8` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `finance_recurring_bills`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `scope` | `text` |  |
+| `amount_cents` | `int8` |  |
+| `due_day_of_month` | `int4` |  |
+| `paid_this_month` | `bool` |  |
+| `is_auto_pay` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `finance_credit_cards`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `nickname` | `text` |  |
+| `issuer` | `text` |  |
+| `scope` | `text` |  |
+| `statement_balance_cents` | `int8` |  |
+| `credit_limit_cents` | `int8` |  |
+| `due_day_of_month` | `int4` |  |
+| `apr_percent` | `float8` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `finance_transactions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `account_id` | `text` |  |
+| `title` | `text` |  |
+| `category` | `text` |  |
+| `amount_cents` | `int8` |  |
+| `is_income` | `bool` |  |
+| `receipt_photo_path` | `text` |  |
+| `occurred_date` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `home_bank_accounts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `member_id` | `text` |  |
+| `member_name` | `text` |  |
+| `jar_type` | `text` |  |
+| `balance_cents` | `int8` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `health_schedules`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `member_id` | `text` |  |
+| `member_name` | `text` |  |
+| `name` | `text` |  |
+| `kind` | `text` |  |
+| `dosage` | `text` |  |
+| `instructions` | `text` |  |
+| `purpose` | `text` |  |
+| `frequency` | `text` |  |
+| `reminder_times` | `jsonb` |  |
+| `reminder_enabled` | `bool` |  |
+| `active` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `health_dose_logs`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `schedule_id` | `text` |  |
+| `member_name` | `text` |  |
+| `medication_name` | `text` |  |
+| `date_key` | `text` |  |
+| `scheduled_time` | `text` |  |
+| `status` | `text` |  |
+| `logged_at_millis` | `int8` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `health_complaints`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `member_id` | `text` |  |
+| `member_name` | `text` |  |
+| `title` | `text` |  |
+| `body_area` | `text` |  |
+| `symptoms` | `text` |  |
+| `severity` | `text` |  |
+| `status` | `text` |  |
+| `onset_date` | `text` |  |
+| `doctor_note` | `text` |  |
+| `treatments_json` | `jsonb` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `medicine_cabinet`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `active_ingredient` | `text` |  |
+| `category` | `text` |  |
+| `is_alternative_remedy` | `bool` |  |
+| `quantity_on_hand` | `int4` |  |
+| `unit_label` | `text` |  |
+| `low_stock_threshold` | `int4` |  |
+| `expiry_date_iso` | `text` |  |
+| `storage_location` | `text` |  |
+| `age_safety_notes` | `text` |  |
+| `assigned_member_name` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `role_charters`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `member_id` | `text` |  |
+| `member_name` | `text` |  |
+| `household_mission` | `text` |  |
+| `roles_json` | `jsonb` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `pre_birth_checklist`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `phase` | `text` |  |
+| `title` | `text` |  |
+| `notes` | `text` |  |
+| `due_target` | `text` |  |
+| `completed` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `pre_birth_budget`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `category` | `text` |  |
+| `title` | `text` |  |
+| `estimated_cents` | `int8` |  |
+| `saved_cents` | `int8` |  |
+| `spent_cents` | `int8` |  |
+| `purchased` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `family_core_values`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `tagline` | `text` |  |
+| `why_it_matters` | `text` |  |
+| `modeling_notes` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `child_training_milestones`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `stage` | `text` |  |
+| `focus_area` | `text` |  |
+| `title` | `text` |  |
+| `coaching_tip` | `text` |  |
+| `mastered` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_checklists`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `category` | `text` |  |
+| `items_json` | `jsonb` |  |
+| `is_pinned` | `bool` |  |
+| `archived` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_routines`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `member_name` | `text` |  |
+| `schedule_label` | `text` |  |
+| `steps_json` | `jsonb` |  |
+| `archived` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_goals`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `owner_name` | `text` |  |
+| `progress_percent` | `int4` |  |
+| `milestones_json` | `jsonb` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `wardrobe_items`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `owner_name` | `text` |  |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `season` | `text` |  |
+| `photo_storage_path` | `text` |  |
+| `is_favorite` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `library_books`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `title` | `text` |  |
+| `author` | `text` |  |
+| `owner_name` | `text` |  |
+| `pages_read` | `int4` |  |
+| `total_pages` | `int4` |  |
+| `cover_storage_path` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `relationship_people`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `name` | `text` |  |
+| `category` | `text` |  |
+| `phone` | `text` |  |
+| `is_emergency_contact` | `bool` |  |
+| `notes` | `text` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `emergency_readiness`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `household_id` | `uuid` | Primary |
+| `hotlines_json` | `jsonb` |  |
+| `medical_cards_json` | `jsonb` |  |
+| `home_spots_json` | `jsonb` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `space_wishlists`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `text` | Primary |
+| `household_id` | `uuid` | Primary |
+| `space_key` | `text` |  |
+| `title` | `text` |  |
+| `estimated_cents` | `int8` |  |
+| `is_purchased` | `bool` |  |
+| `updated_at` | `timestamptz` |  |
+
+## Table `household_workspaces`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `household_id` | `uuid` | Primary |
+| `domain_key` | `text` | Primary |
+| `payload` | `jsonb` |  |
+| `updated_by` | `uuid` |  Nullable |
+| `updated_at` | `timestamptz` |  |
+
+## RLS Policies
+
+### `households`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `households_select_member` | SELECT | public | PERMISSIVE | `(is_household_member(id) OR (owner_user_id = auth.uid()))` | — |
+| `households_update_admin` | UPDATE | public | PERMISSIVE | `is_household_admin(id)` | — |
+
+### `household_members`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `members_select_same_household` | SELECT | public | PERMISSIVE | `is_household_member(household_id)` | — |
+| `members_update_self_or_admin` | UPDATE | public | PERMISSIVE | `((user_id = auth.uid()) OR is_household_admin(household_id))` | — |
+| `members_insert_delete_admin` | ALL | public | PERMISSIVE | `is_household_admin(household_id)` | `is_household_admin(household_id)` |
+
+### `household_settings`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `settings_member_read` | SELECT | public | PERMISSIVE | `is_household_member(household_id)` | — |
+| `settings_admin_write` | ALL | public | PERMISSIVE | `is_household_admin(household_id)` | `is_household_admin(household_id)` |
+
+### `admin_audit_logs`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `admin_audit_logs_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_activity_events`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_activity_events_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `recipes`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `recipes_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `planned_meals`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `planned_meals_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `inventory_items`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `inventory_items_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `groceries`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `groceries_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `food_waste_records`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `food_waste_records_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `chores`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `chores_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `chore_rewards`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `chore_rewards_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `chore_supplies`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `chore_supplies_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `maintenance_tasks`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `maintenance_tasks_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_notes`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_notes_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `calendar_events`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `calendar_events_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `finance_accounts`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `finance_accounts_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `finance_recurring_bills`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `finance_recurring_bills_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `finance_credit_cards`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `finance_credit_cards_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `finance_transactions`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `finance_transactions_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `home_bank_accounts`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `home_bank_accounts_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `health_schedules`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `health_schedules_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `health_dose_logs`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `health_dose_logs_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `health_complaints`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `health_complaints_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `medicine_cabinet`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `medicine_cabinet_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `role_charters`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `role_charters_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `pre_birth_checklist`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `pre_birth_checklist_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `pre_birth_budget`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `pre_birth_budget_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `family_core_values`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `family_core_values_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `child_training_milestones`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `child_training_milestones_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_checklists`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_checklists_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_routines`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_routines_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_goals`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_goals_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `wardrobe_items`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `wardrobe_items_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `library_books`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `library_books_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `relationship_people`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `relationship_people_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `emergency_readiness`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `emergency_readiness_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `space_wishlists`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `space_wishlists_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+
+### `household_workspaces`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `household_workspaces_member_access` | ALL | public | PERMISSIVE | `is_household_member(household_id)` | `is_household_member(household_id)` |
+

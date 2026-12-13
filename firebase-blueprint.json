@@ -1,0 +1,2402 @@
+{
+  "entities": {
+    "Household": {
+      "title": "Household",
+      "description": "Represents a shared multi-user household workspace where approved family members collaborate.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the household creator."
+        },
+        "householdName": {
+          "type": "string",
+          "description": "Display name of the shared household."
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "Unique family code (e.g. FAM-8K4P2W) that new members enter to request entry."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list of approved authenticated Firebase UIDs (max 10) belonging to this household."
+        },
+        "memberNames": {
+          "type": "array",
+          "description": "Bounded list of display names (max 10) for approved members in this household."
+        },
+        "adminUids": {
+          "type": "array",
+          "description": "Bounded list of Admin UIDs (Founding Creator plus promoted Co-Admins, max 10)."
+        },
+        "invitesLocked": {
+          "type": "boolean",
+          "description": "When true, new family join requests using the household code are paused server-side."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "householdName",
+        "inviteCode",
+        "memberUids",
+        "memberNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdCode": {
+      "title": "HouseholdCode",
+      "description": "Atomic unique code directory mapping a normalized unique family code (document ID) to its household metadata for zero-trust join lookup.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Normalized uppercase unique family code matching the document ID (e.g. FAM-8K4P2W)."
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Target household document ID."
+        },
+        "householdName": {
+          "type": "string",
+          "description": "Public display name of the household shown to the requesting member."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the household creator authorized to approve requests."
+        },
+        "invitesLocked": {
+          "type": "boolean",
+          "description": "When true, Firestore rules block new join requests for this code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "code",
+        "householdId",
+        "householdName",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdMembership": {
+      "title": "HouseholdMembership",
+      "description": "Tracks a user's join request and approval lifecycle ('pending', 'approved', 'declined') for a household using deterministic ID '{householdId}_{userId}'.",
+      "type": "object",
+      "properties": {
+        "householdId": {
+          "type": "string",
+          "description": "Target household document ID."
+        },
+        "householdName": {
+          "type": "string",
+          "description": "Display name of the target household."
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "Unique family code used to request entry."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Denormalized Firebase UID of the household creator."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID of the household member or requester."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Authenticated Google display name of the member or requester."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated Google email address of the member or requester."
+        },
+        "role": {
+          "type": "string",
+          "description": "Family role label (e.g. Creator, Parent, Partner, Teen, Family)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined"],
+          "description": "Membership approval status."
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp set when the household creator approves the request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "householdId",
+        "householdName",
+        "inviteCode",
+        "ownerId",
+        "userId",
+        "displayName",
+        "email",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdGrocery": {
+      "title": "HouseholdGrocery",
+      "description": "Represents a shared shopping list item including low-stock/out-of-stock status, member attribution, and shopper assignment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the creator."
+        },
+        "householdId": {
+          "type": "string",
+          "description": "ID of the household this item belongs to."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Denormalized bounded list of household member UIDs (max 10) authorized to read/write this item."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the grocery item."
+        },
+        "category": {
+          "type": "string",
+          "description": "Inventory/store aisle category name."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity needed."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit of measurement."
+        },
+        "estimatedCostCents": {
+          "type": "integer",
+          "description": "Estimated cost in cents."
+        },
+        "restockReason": {
+          "type": "string",
+          "enum": ["OUT_OF_STOCK", "LOW_STOCK", "MEAL_PLAN", "MANUAL"],
+          "description": "Why this item is on the shopping list."
+        },
+        "currentStockSnapshot": {
+          "type": "number",
+          "description": "Current stock level at the time of restock calculation."
+        },
+        "minStockSnapshot": {
+          "type": "number",
+          "description": "Target minimum stock level."
+        },
+        "storageLocationName": {
+          "type": "string",
+          "description": "Storage zone and shelf location."
+        },
+        "itemPhotoUri": {
+          "type": "string",
+          "description": "Optional URI or URL for item photo."
+        },
+        "isPurchased": {
+          "type": "boolean",
+          "description": "Whether the item has been checked off in the cart."
+        },
+        "addedByMemberName": {
+          "type": "string",
+          "description": "Name of the household member who added or synced this item."
+        },
+        "assignedMemberId": {
+          "type": "string",
+          "description": "ID of the household member assigned to buy this item."
+        },
+        "assignedMemberName": {
+          "type": "string",
+          "description": "Name of the household member assigned to buy this item."
+        },
+        "purchasedByMemberName": {
+          "type": "string",
+          "description": "Name of the household member who checked off/bought this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "householdId",
+        "memberUids",
+        "name",
+        "category",
+        "quantity",
+        "unit",
+        "estimatedCostCents",
+        "restockReason",
+        "isPurchased",
+        "addedByMemberName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdRecipe": {
+      "title": "HouseholdRecipe",
+      "description": "Shared household cookbook recipe synchronized in real time across all approved devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["BREAKFAST", "LUNCH", "DINNER", "DESSERT", "SNACK", "QUICK_EASY"]
+        },
+        "prepTimeMinutes": { "type": "integer" },
+        "cookTimeMinutes": { "type": "integer" },
+        "servings": { "type": "integer" },
+        "difficulty": { "type": "string" },
+        "estimatedCostCents": { "type": "integer" },
+        "instructions": { "type": "array" },
+        "ingredients": { "type": "array" },
+        "calories": { "type": "integer" },
+        "proteinGrams": { "type": "integer" },
+        "carbsGrams": { "type": "integer" },
+        "fatGrams": { "type": "integer" },
+        "fiberGrams": { "type": "integer" },
+        "sodiumMg": { "type": "integer" },
+        "tags": { "type": "array" },
+        "favorite": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "cardStyleSerialized": { "type": "string" },
+        "photoUri": { "type": "string", "description": "Optional remote HTTPS URL of the dish image" },
+        "photoFileName": { "type": "string", "description": "Clean recipe-named JPEG filename e.g. creamy_tuscan_salmon.jpg" },
+        "photoSource": { "type": "string", "description": "Capture origin: PDF_CROP, SAMSUNG_FOOD, WEB_LINK, AI_GENERATED, or USER_UPLOAD" },
+        "syncedPhotoData": { "type": "string", "description": "Compact base64 JPEG data URI synced across household devices" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "description", "category",
+        "prepTimeMinutes", "cookTimeMinutes", "servings", "difficulty", "estimatedCostCents",
+        "instructions", "ingredients", "calories", "proteinGrams", "carbsGrams", "fatGrams",
+        "fiberGrams", "sodiumMg", "tags", "favorite", "archived", "notes", "cardStyleSerialized",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdMeal": {
+      "title": "HouseholdMeal",
+      "description": "Shared planned meal calendar slot synchronized instantly across all signed-in devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "dateString": { "type": "string" },
+        "mealType": {
+          "type": "string",
+          "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"]
+        },
+        "recipeId": { "type": "string" },
+        "customTitle": { "type": "string" },
+        "servings": { "type": "integer" },
+        "assignedMemberId": { "type": "string" },
+        "prepStatus": {
+          "type": "string",
+          "enum": ["NOT_STARTED", "PREPARING", "COOKING", "READY", "SERVED"]
+        },
+        "servingTime": { "type": "string" },
+        "notes": { "type": "string" },
+        "reminderLeadMinutes": { "type": "integer" },
+        "reminderEnabled": { "type": "boolean" },
+        "syncedToCalendar": { "type": "boolean" },
+        "cardStyleOverride": { "type": "string" },
+        "cookedByMemberName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "dateString", "mealType", "recipeId",
+        "customTitle", "servings", "assignedMemberId", "prepStatus", "servingTime", "notes",
+        "reminderLeadMinutes", "reminderEnabled", "syncedToCalendar", "cardStyleOverride",
+        "cookedByMemberName", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdInventory": {
+      "title": "HouseholdInventory",
+      "description": "Shared kitchen pantry, fridge, freezer, and spice rack item synchronized across all household devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["PRODUCE", "DAIRY", "MEAT_SEAFOOD", "PANTRY", "BAKERY", "FROZEN", "SPICES_CONDIMENTS", "BEVERAGES", "OTHER"]
+        },
+        "location": {
+          "type": "string",
+          "enum": ["PANTRY", "REFRIGERATOR", "FREEZER", "SPICE_RACK"]
+        },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minStockLevel": { "type": "number" },
+        "purchaseDate": { "type": "string" },
+        "expirationDate": { "type": "string" },
+        "priceCents": { "type": "integer" },
+        "barcode": { "type": "string" },
+        "leftover": { "type": "boolean" },
+        "subLocation": { "type": "string" },
+        "itemPhotoUri": { "type": "string" },
+        "locationPhotoUri": { "type": "string" },
+        "notes": { "type": "string" },
+        "updatedByMemberName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "name", "category", "location",
+        "quantity", "unit", "minStockLevel", "purchaseDate", "expirationDate",
+        "priceCents", "barcode", "leftover", "subLocation", "itemPhotoUri",
+        "locationPhotoUri", "notes", "updatedByMemberName", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdMovement": {
+      "title": "HouseholdMovement",
+      "description": "Shared stock adjustment audit event for kitchen reports and inventory history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "itemId": { "type": "string" },
+        "itemName": { "type": "string" },
+        "changeAmount": { "type": "number" },
+        "unit": { "type": "string" },
+        "reason": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "performedByMemberName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "itemId", "itemName", "changeAmount",
+        "unit", "reason", "timestampMillis", "performedByMemberName", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdWaste": {
+      "title": "HouseholdWaste",
+      "description": "Shared food waste log record synchronized across all household devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "itemName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "reason": { "type": "string" },
+        "estimatedLossCents": { "type": "integer" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "itemName", "quantity", "unit",
+        "reason", "estimatedLossCents", "timestampMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdMemberProfile": {
+      "title": "HouseholdMemberProfile",
+      "description": "Shared dietary preferences, allergies, dislikes, and portion multiplier for a household member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "portionMultiplier": { "type": "number" },
+        "allergies": { "type": "array" },
+        "dietaryRestrictions": { "type": "array" },
+        "dislikes": { "type": "array" },
+        "favoriteFoods": { "type": "array" },
+        "linkedUid": { "type": "string", "description": "Optional authenticated Firebase UID linked to this family member profile." },
+        "avatarPhotoUri": { "type": "string", "description": "Optional profile avatar photo URI." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "name", "role", "avatarColorHex",
+        "portionMultiplier", "allergies", "dietaryRestrictions", "dislikes",
+        "favoriteFoods", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdWorkspaceSettings": {
+      "title": "HouseholdWorkspaceSettings",
+      "description": "Shared household settings (measurement system, currency, food budget caps, card design, reminder schedules).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "measurementSystem": {
+          "type": "string",
+          "enum": ["IMPERIAL", "METRIC", "UK_IMPERIAL", "KITCHEN_SPOONS", "BAKERS_GRAMS"]
+        },
+        "autoConvertUnits": { "type": "boolean" },
+        "currencySymbol": { "type": "string" },
+        "defaultMinStockLevel": { "type": "number" },
+        "defaultCardStyleSerialized": { "type": "string" },
+        "defaultInventoryPrintGroupedByLocation": { "type": "boolean" },
+        "defaultShoppingPrintScope": { "type": "integer" },
+        "includePricesOnPrintedPdfs": { "type": "boolean" },
+        "includePhotosOnPrintedPdfs": { "type": "boolean" },
+        "weeklyBudgetCents": { "type": "integer" },
+        "monthlyBudgetCents": { "type": "integer" },
+        "mealRemindersEnabled": { "type": "boolean" },
+        "expiryAlertsEnabled": { "type": "boolean" },
+        "groceryRemindersEnabled": { "type": "boolean" },
+        "breakfastDefaultTime": { "type": "string" },
+        "lunchDefaultTime": { "type": "string" },
+        "dinnerDefaultTime": { "type": "string" },
+        "snackDefaultTime": { "type": "string" },
+        "defaultMealLeadMinutes": { "type": "integer" },
+        "expiryWarningHours": { "type": "integer" },
+        "groceryTripDay": { "type": "string" },
+        "groceryTripTime": { "type": "string" },
+        "autoSyncMealsToGoogleCalendar": { "type": "boolean" },
+        "defaultChoresRequireApproval": { "type": "boolean" },
+        "autoGenerateMealChores": { "type": "boolean" },
+        "choreStreakBonusEnabled": { "type": "boolean" },
+        "defaultMaxWearsBeforeWash": { "type": "integer" },
+        "autoCreateLaundryChoreFromWashQueue": { "type": "boolean" },
+        "bodyCareExpiryWarningDays": { "type": "integer" },
+        "autoSuggestBodyCareRefills": { "type": "boolean" },
+        "choreRemindersEnabled": { "type": "boolean" },
+        "choreDailyDigestTime": { "type": "string" },
+        "wardrobeWashRemindersEnabled": { "type": "boolean" },
+        "bodyCareRemindersEnabled": { "type": "boolean" },
+        "bodyCareDefaultMorningTime": { "type": "string" },
+        "bodyCareDefaultEveningTime": { "type": "string" },
+        "annualGiftBudgetCents": { "type": "integer" },
+        "relationshipRemindersEnabled": { "type": "boolean" },
+        "relationshipLeadDays": { "type": "integer" },
+        "calendarEventRemindersEnabled": { "type": "boolean" },
+        "calendarEventLeadMinutes": { "type": "integer" },
+        "maintenanceRemindersEnabled": { "type": "boolean" },
+        "budgetAlertsEnabled": { "type": "boolean" },
+        "budgetAlertThresholdPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "measurementSystem", "autoConvertUnits",
+        "currencySymbol", "defaultMinStockLevel", "defaultCardStyleSerialized",
+        "defaultInventoryPrintGroupedByLocation", "defaultShoppingPrintScope",
+        "includePricesOnPrintedPdfs", "includePhotosOnPrintedPdfs", "weeklyBudgetCents",
+        "monthlyBudgetCents", "mealRemindersEnabled", "expiryAlertsEnabled",
+        "groceryRemindersEnabled", "breakfastDefaultTime", "lunchDefaultTime",
+        "dinnerDefaultTime", "snackDefaultTime", "defaultMealLeadMinutes",
+        "expiryWarningHours", "groceryTripDay", "groceryTripTime",
+        "autoSyncMealsToGoogleCalendar", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdActivity": {
+      "title": "HouseholdActivity",
+      "description": "Immutable live household change event streamed to all signed-in members for instant activity feeds and change alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "actorName": { "type": "string" },
+        "entityCategory": { "type": "string" },
+        "actionType": { "type": "string" },
+        "summary": { "type": "string" },
+        "deepLinkUri": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "actorName", "entityCategory",
+        "actionType", "summary", "deepLinkUri", "timestampMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdChore": {
+      "title": "HouseholdChore",
+      "description": "Shared household chore with smart rotation pool, meal linkage, reminders, points, and optional parent approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "zone": { "type": "string", "enum": ["KITCHEN", "DINING", "LIVING_ROOM", "LAUNDRY", "BEDROOMS", "BATHROOM", "PETS", "OUTDOOR"] },
+        "recurrence": { "type": "string", "enum": ["ONCE", "DAILY", "WEEKDAYS", "WEEKLY", "MEAL_LINKED"] },
+        "assignmentMode": { "type": "string", "enum": ["SMART_ROTATION", "ASSIGNED_MEMBER", "OPEN_CLAIM"] },
+        "assignedMemberId": { "type": "string" },
+        "assignedMemberName": { "type": "string" },
+        "rotationMemberIds": { "type": "array" },
+        "rotationIndex": { "type": "integer" },
+        "points": { "type": "integer" },
+        "dueDateString": { "type": "string" },
+        "dueTime": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "requiresApproval": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PENDING", "AWAITING_APPROVAL", "COMPLETED"] },
+        "linkedMealId": { "type": "string" },
+        "linkedMealTitle": { "type": "string" },
+        "completedByMemberId": { "type": "string" },
+        "completedByMemberName": { "type": "string" },
+        "completedAtMillis": { "type": "integer" },
+        "approvalNote": { "type": "string" },
+        "streakBonusEligible": { "type": "boolean" },
+        "timeBlock": { "type": "string", "enum": ["MORNING", "AFTERNOON", "EVENING", "ANYTIME"] },
+        "estimatedDurationMinutes": { "type": "integer" },
+        "checklistJson": { "type": "string" },
+        "attachmentsJson": { "type": "string" },
+        "requiredSupplyIds": { "type": "array" },
+        "referencePhotoUri": { "type": "string" },
+        "beforePhotoUri": { "type": "string" },
+        "afterPhotoUri": { "type": "string" },
+        "requirePhotoProof": { "type": "boolean" },
+        "scheduledDaysOfWeek": { "type": "array" },
+        "assignedMemberIds": { "type": "array" },
+        "assignedMemberNames": { "type": "array" },
+        "deleted": { "type": "boolean" },
+        "deletedAtMillis": { "type": "integer" },
+        "deletedByMemberName": { "type": "string" },
+        "lastAwardedLogIds": { "type": "array" },
+        "lastCompletionDueDate": { "type": "string" },
+        "lastCompletionAssignedMemberId": { "type": "string" },
+        "lastCompletionAssignedMemberName": { "type": "string" },
+        "lastCompletionRotationIndex": { "type": "integer" },
+        "lastCompletionChecklistJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "description", "zone", "recurrence",
+        "assignmentMode", "assignedMemberId", "assignedMemberName", "rotationMemberIds",
+        "rotationIndex", "points", "dueDateString", "dueTime", "reminderEnabled",
+        "requiresApproval", "status", "linkedMealId", "linkedMealTitle", "completedByMemberId",
+        "completedByMemberName", "completedAtMillis", "approvalNote", "streakBonusEligible",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChoreSupplyItem": {
+      "title": "ChoreSupplyItem",
+      "description": "Dedicated cleaning supply item tracking stock level, storage location, photo, and Kitchen shopping list restock synchronization.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["SURFACE_CLEANERS", "DISH_KITCHEN", "LAUNDRY_CARE", "FLOOR_TOOLS", "BATH_SANITIZING", "TRASH_BAGS_PAPER", "APPLIANCE_CARE"] },
+        "storageLocation": { "type": "string" },
+        "stockLevel": { "type": "string", "enum": ["FULL", "HALF", "LOW", "EMPTY"] },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minQuantity": { "type": "number" },
+        "estimatedCostCents": { "type": "integer" },
+        "photoUri": { "type": "string" },
+        "notes": { "type": "string" },
+        "updatedByMemberName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "name", "category", "storageLocation",
+        "stockLevel", "quantity", "unit", "minQuantity", "estimatedCostCents",
+        "photoUri", "notes", "updatedByMemberName", "createdAt", "updatedAt"
+      ]
+    },
+    "ChoreReward": {
+      "title": "ChoreReward",
+      "description": "Custom family reward redeemable with earned chore points.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "pointCost": { "type": "integer" },
+        "iconKey": { "type": "string" },
+        "available": { "type": "boolean" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "description", "pointCost",
+        "iconKey", "available", "createdByName", "createdAt", "updatedAt"
+      ]
+    },
+    "ChoreActivityLog": {
+      "title": "ChoreActivityLog",
+      "description": "Immutable points ledger entry for chore completions, parent approvals, and reward redemptions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "choreId": { "type": "string" },
+        "rewardId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["CHORE_COMPLETED", "CHORE_APPROVED", "REWARD_REDEEMED", "BONUS_POINTS"] },
+        "title": { "type": "string" },
+        "pointsDelta": { "type": "integer" },
+        "dateString": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "approvedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "choreId", "rewardId", "memberId",
+        "memberName", "entryType", "title", "pointsDelta", "dateString",
+        "timestampMillis", "approvedByName", "createdAt", "updatedAt"
+      ]
+    },
+    "WardrobeItem": {
+      "title": "WardrobeItem",
+      "description": "Clothing/footwear/accessory item with wear counts, laundry status, and owner privacy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["TOPS", "CAPS", "SCARFS", "BOTTOMS", "DRESSES_SUITS", "OUTERWEAR", "SHOES", "ACCESSORIES", "ACTIVEWEAR", "LOUNGEWEAR"] },
+        "season": { "type": "string", "enum": ["ALL_SEASON", "SPRING", "SUMMER", "AUTUMN", "WINTER"] },
+        "color": { "type": "string" },
+        "size": { "type": "string" },
+        "brand": { "type": "string" },
+        "fabricCareNotes": { "type": "string" },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "wearCountSinceWash": { "type": "integer" },
+        "totalWearCount": { "type": "integer" },
+        "maxWearsBeforeWash": { "type": "integer" },
+        "status": { "type": "string", "enum": ["CLEAN", "WORN", "IN_WASH", "NEEDS_REPAIR"] },
+        "privateItem": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "name", "category", "season",
+        "color", "size", "brand", "fabricCareNotes", "ownerMemberId", "ownerMemberName", "ownerUid",
+        "wearCountSinceWash", "totalWearCount", "maxWearsBeforeWash", "status", "privateItem",
+        "favorite", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "OutfitPlan": {
+      "title": "OutfitPlan",
+      "description": "Planned outfit linked to closet garments with wear-completion tracking and privacy toggle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "dateString": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "occasion": { "type": "string" },
+        "weatherTag": { "type": "string" },
+        "itemIds": { "type": "array" },
+        "wornCompleted": { "type": "boolean" },
+        "privateItem": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "dateString", "memberId",
+        "memberName", "ownerUid", "title", "occasion", "weatherTag", "itemIds", "wornCompleted",
+        "privateItem", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "WardrobeCapsule": {
+      "title": "WardrobeCapsule",
+      "description": "Seasonal capsule or trip packing checklist with optional private visibility.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "title": { "type": "string" },
+        "capsuleType": { "type": "string", "enum": ["SEASONAL_CAPSULE", "TRIP_PACKING", "EVENT_EDIT"] },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "itemIds": { "type": "array" },
+        "packedItemIds": { "type": "array" },
+        "extraChecklist": { "type": "array" },
+        "completedChecklist": { "type": "array" },
+        "privateItem": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "title", "capsuleType",
+        "memberId", "memberName", "ownerUid", "startDate", "endDate", "itemIds", "packedItemIds",
+        "extraChecklist", "completedChecklist", "privateItem", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "BodyCareRoutine": {
+      "title": "BodyCareRoutine",
+      "description": "Scheduled AM/PM/Weekly body care routine with steps, streaks, alarms, and privacy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "title": { "type": "string" },
+        "period": { "type": "string", "enum": ["MORNING", "EVENING", "WEEKLY"] },
+        "category": { "type": "string", "enum": ["SKINCARE", "HAIRCARE", "BODY_BATH", "ORAL_CARE", "SUN_CARE", "FRAGRANCE_WELLNESS"] },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "daysOfWeek": { "type": "array" },
+        "steps": { "type": "array" },
+        "reminderTime": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "streakDays": { "type": "integer" },
+        "lastCompletedDate": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "title", "period", "category",
+        "memberId", "memberName", "ownerUid", "daysOfWeek", "steps", "reminderTime",
+        "reminderEnabled", "streakDays", "lastCompletedDate", "privateItem", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "BodyCareProduct": {
+      "title": "BodyCareProduct",
+      "description": "Personal or shared bath shelf product tracking PAO expiry, stock level, and privacy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "category": { "type": "string", "enum": ["SKINCARE", "HAIRCARE", "BODY_BATH", "ORAL_CARE", "SUN_CARE", "FRAGRANCE_WELLNESS"] },
+        "stockLevel": { "type": "string", "enum": ["FULL", "HALF", "LOW", "EMPTY"] },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "openedDate": { "type": "string" },
+        "paoMonths": { "type": "integer" },
+        "expiryDate": { "type": "string" },
+        "routinePeriodTag": { "type": "string" },
+        "estimatedCostCents": { "type": "integer" },
+        "privateItem": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "name", "brand", "category",
+        "stockLevel", "ownerMemberId", "ownerMemberName", "ownerUid", "openedDate", "paoMonths",
+        "expiryDate", "routinePeriodTag", "estimatedCostCents", "privateItem", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "BodyCareLog": {
+      "title": "BodyCareLog",
+      "description": "Immutable body care routine completion log scoped by visibleToUids privacy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "routineId": { "type": "string" },
+        "routineTitle": { "type": "string" },
+        "period": { "type": "string", "enum": ["MORNING", "EVENING", "WEEKLY"] },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "dateString": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "privateItem": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "routineId", "routineTitle",
+        "period", "memberId", "memberName", "ownerUid", "dateString", "timestampMillis",
+        "privateItem", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdWishlistItem": {
+      "title": "HouseholdWishlistItem",
+      "description": "Space-scoped AI or custom wishlist item across Kitchen, Chores, Wardrobe, and Body Care with shared/private visibility.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "space": { "type": "string", "enum": ["KITCHEN", "CHORES", "WARDROBE", "BODY_CARE", "LIBRARY_GROWTH"] },
+        "title": { "type": "string" },
+        "categoryTag": { "type": "string" },
+        "goalPillars": { "type": "array" },
+        "priority": { "type": "string", "enum": ["ESSENTIAL", "HIGH_IMPACT", "NICE_TO_HAVE"] },
+        "estimatedCostCents": { "type": "integer" },
+        "rationale": { "type": "string" },
+        "notes": { "type": "string" },
+        "aiSuggested": { "type": "boolean" },
+        "purchased": { "type": "boolean" },
+        "purchasedAtMillis": { "type": "integer" },
+        "privateItem": { "type": "boolean" },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "space", "title", "categoryTag",
+        "goalPillars", "priority", "estimatedCostCents", "rationale", "notes", "aiSuggested",
+        "purchased", "purchasedAtMillis", "privateItem", "ownerMemberId", "ownerMemberName",
+        "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdPermissions": {
+      "title": "HouseholdPermissions",
+      "description": "Admin-managed role presets, per-space member capabilities, Co-Admin promotions, and household data reset epochs at /households/{householdId}/workspace/permissions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "policyJson": { "type": "string" },
+        "memberPolicies": { "type": "object" },
+        "lastResetEpochMillis": { "type": "integer" },
+        "lastResetSpaces": { "type": "array" },
+        "lastResetByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "adminUids", "policyJson", "memberPolicies",
+        "lastResetEpochMillis", "lastResetSpaces", "lastResetByName", "createdAt", "updatedAt"
+      ]
+    },
+    "RelationshipPerson": {
+      "title": "RelationshipPerson",
+      "description": "Household or extended family relationship profile with birthdays, anniversaries, love language, check-in cadence, and heritage generation offset.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "linkedFamilyMemberId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "nickname": { "type": "string" },
+        "roleOrTitle": { "type": "string" },
+        "category": { "type": "string", "enum": ["IMMEDIATE_FAMILY", "EXTENDED_FAMILY", "FRIEND", "COMMUNITY", "PROFESSIONAL"] },
+        "generationOffset": { "type": "integer" },
+        "birthDateString": { "type": "string" },
+        "anniversaryDateString": { "type": "string" },
+        "loveLanguage": { "type": "string", "enum": ["WORDS_OF_AFFIRMATION", "QUALITY_TIME", "RECEIVING_GIFTS", "ACTS_OF_SERVICE", "PHYSICAL_TOUCH", "UNSPECIFIED"] },
+        "preferencesNotes": { "type": "string" },
+        "sharedNotes": { "type": "string" },
+        "privateNotes": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "avatarColorHex": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "tags": { "type": "array" },
+        "checkInFrequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY", "AS_NEEDED"] },
+        "lastContactedAt": { "type": "integer" },
+        "healthScore": { "type": "integer" },
+        "whatsappNumber": { "type": "string" },
+        "instagramHandle": { "type": "string" },
+        "preferredCareChannel": { "type": "string", "enum": ["WHATSAPP", "EMAIL", "INSTAGRAM", "CALL", "GIFT", "GIFT_AND_MESSAGE", "NONE"] },
+        "giftEligible": { "type": "boolean" },
+        "giftAllocationPercent": { "type": "number" },
+        "giftsPerYearOverride": { "type": "integer" },
+        "giftIdeas": { "type": "string" },
+        "giftStatus": { "type": "string", "enum": ["NONE", "PLANNED", "PURCHASED", "GIVEN"] },
+        "clientUpdatedAt": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "linkedFamilyMemberId", "fullName", "nickname",
+        "roleOrTitle", "category", "generationOffset", "birthDateString", "anniversaryDateString",
+        "loveLanguage", "preferencesNotes", "sharedNotes", "privateNotes", "isPrivate",
+        "avatarColorHex", "phone", "email", "address", "tags", "checkInFrequency",
+        "lastContactedAt", "healthScore", "clientUpdatedAt", "isDeleted", "createdAt", "updatedAt"
+      ]
+    },
+    "RelationshipLink": {
+      "title": "RelationshipLink",
+      "description": "Directed generational or familial edge connecting two RelationshipPerson nodes in the Family Tree.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "sourceId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "relationType": { "type": "string", "enum": ["PARENT", "CHILD", "SIBLING", "SPOUSE", "PARTNER", "GRANDPARENT", "GRANDCHILD", "IN_LAW", "AUNT_UNCLE", "NIECE_NEPHEW", "COUSIN", "GUARDIAN", "CLOSE_FRIEND"] },
+        "customLabel": { "type": "string" },
+        "notes": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "sourceId", "targetId", "relationType",
+        "customLabel", "notes", "clientUpdatedAt", "isDeleted", "createdAt", "updatedAt"
+      ]
+    },
+    "RelationshipInteractionLog": {
+      "title": "RelationshipInteractionLog",
+      "description": "Check-in or interaction history record linked to either a RelationshipPerson or an ExternalContact.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "personId": { "type": "string" },
+        "externalContactId": { "type": "string" },
+        "personName": { "type": "string" },
+        "channel": { "type": "string", "enum": ["IN_PERSON", "PHONE_CALL", "VIDEO_CALL", "MESSAGE", "FAMILY_DINNER", "GIFT_OR_CARD", "APPOINTMENT", "OTHER"] },
+        "summary": { "type": "string" },
+        "notes": { "type": "string" },
+        "moodRating": { "type": "integer" },
+        "interactionTimestamp": { "type": "integer" },
+        "followUpDateString": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "personId", "externalContactId", "personName",
+        "channel", "summary", "notes", "moodRating", "interactionTimestamp", "followUpDateString",
+        "isPrivate", "clientUpdatedAt", "isDeleted", "createdAt", "updatedAt"
+      ]
+    },
+    "RelationshipMilestone": {
+      "title": "RelationshipMilestone",
+      "description": "Important shared or recurring relationship date such as birthdays, anniversaries, graduations, and traditions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "personId": { "type": "string" },
+        "personName": { "type": "string" },
+        "title": { "type": "string" },
+        "milestoneType": { "type": "string", "enum": ["BIRTHDAY", "ANNIVERSARY", "GRADUATION", "FAMILY_TRADITION", "MEMORIAL", "HEALTH_CHECKUP", "OTHER"] },
+        "dateString": { "type": "string" },
+        "isRecurringYearly": { "type": "boolean" },
+        "reminderDaysBefore": { "type": "integer" },
+        "notes": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "careActionType": { "type": "string", "enum": ["WHATSAPP", "EMAIL", "INSTAGRAM", "CALL", "GIFT", "GIFT_AND_MESSAGE", "NONE"] },
+        "includeGift": { "type": "boolean" },
+        "giftStatus": { "type": "string", "enum": ["NONE", "PLANNED", "PURCHASED", "GIVEN"] },
+        "clientUpdatedAt": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "personId", "personName", "title", "milestoneType",
+        "dateString", "isRecurringYearly", "reminderDaysBefore", "notes", "isPrivate",
+        "clientUpdatedAt", "isDeleted", "createdAt", "updatedAt"
+      ]
+    },
+    "ExternalContact": {
+      "title": "ExternalContact",
+      "description": "External network CRM contact (friends, neighbors, doctors, teachers, babysitters, emergency services) with tags and follow-up schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "fullName": { "type": "string" },
+        "organization": { "type": "string" },
+        "roleOrSpecialty": { "type": "string" },
+        "category": { "type": "string", "enum": ["IMMEDIATE_FAMILY", "EXTENDED_FAMILY", "FRIEND", "COMMUNITY", "PROFESSIONAL"] },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "isEmergencyContact": { "type": "boolean" },
+        "tags": { "type": "array" },
+        "checkInFrequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY", "AS_NEEDED"] },
+        "lastContactedAt": { "type": "integer" },
+        "nextFollowUpDateString": { "type": "string" },
+        "notes": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "whatsappNumber": { "type": "string" },
+        "instagramHandle": { "type": "string" },
+        "preferredCareChannel": { "type": "string", "enum": ["WHATSAPP", "EMAIL", "INSTAGRAM", "CALL", "GIFT", "GIFT_AND_MESSAGE", "NONE"] },
+        "giftEligible": { "type": "boolean" },
+        "giftAllocationPercent": { "type": "number" },
+        "giftsPerYearOverride": { "type": "integer" },
+        "giftIdeas": { "type": "string" },
+        "giftStatus": { "type": "string", "enum": ["NONE", "PLANNED", "PURCHASED", "GIVEN"] },
+        "clientUpdatedAt": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "fullName", "organization", "roleOrSpecialty",
+        "category", "phone", "email", "address", "isEmergencyContact", "tags", "checkInFrequency",
+        "lastContactedAt", "nextFollowUpDateString", "notes", "isPrivate", "clientUpdatedAt",
+        "isDeleted", "createdAt", "updatedAt"
+      ]
+    },
+    "MaintenanceTask": {
+      "title": "MaintenanceTask",
+      "description": "Shared household preventive maintenance task with system category, schedule, and due date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "systemCategory": { "type": "string", "enum": ["HVAC", "PLUMBING", "ROOF_GUTTERS", "APPLIANCES", "SAFETY", "YARD_SEASONAL", "GENERAL"] },
+        "scheduleType": { "type": "string", "enum": ["TODAY", "WEEKLY", "SEASONAL", "ONE_TIME"] },
+        "dueDateString": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "DUE_SOON", "OVERDUE", "COMPLETED"] },
+        "assignedMemberId": { "type": "string" },
+        "assignedMemberName": { "type": "string" },
+        "estimatedCostCents": { "type": "integer" },
+        "notes": { "type": "string" },
+        "checklistPinned": { "type": "boolean" },
+        "completedAtMillis": { "type": "integer" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "systemCategory", "scheduleType",
+        "dueDateString", "status", "assignedMemberId", "assignedMemberName",
+        "estimatedCostCents", "notes", "checklistPinned", "completedAtMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "MaintenanceServiceLog": {
+      "title": "MaintenanceServiceLog",
+      "description": "Shared service history and external technician visit record for household systems.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "taskId": { "type": "string" },
+        "systemCategory": { "type": "string", "enum": ["HVAC", "PLUMBING", "ROOF_GUTTERS", "APPLIANCES", "SAFETY", "YARD_SEASONAL", "GENERAL"] },
+        "title": { "type": "string" },
+        "serviceDateString": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "costCents": { "type": "integer" },
+        "providerOrNotes": { "type": "string" },
+        "healthStatus": { "type": "string", "enum": ["GOOD", "DUE_SOON", "NEEDS_ATTENTION"] },
+        "performedByMemberName": { "type": "string" },
+        "isExternalWorkerVisit": { "type": "boolean" },
+        "workerName": { "type": "string" },
+        "companyName": { "type": "string" },
+        "visitType": { "type": "string" },
+        "problemReported": { "type": "string" },
+        "isProblemSolved": { "type": "boolean" },
+        "promisedCallbackDateString": { "type": "string" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "taskId", "systemCategory", "title",
+        "serviceDateString", "itemCount", "costCents", "providerOrNotes",
+        "healthStatus", "performedByMemberName", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdNote": {
+      "title": "HouseholdNote",
+      "description": "Shared pinned household notice, due reminder, or checklist note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "dueLabel": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "authorMemberName": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "body", "dueLabel",
+        "pinned", "completed", "authorMemberName", "timestampMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "FamilyCalendarEvent": {
+      "title": "FamilyCalendarEvent",
+      "description": "Shared household calendar event synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "dateString": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "allDay": { "type": "boolean" },
+        "eventCategory": { "type": "string", "enum": ["FAMILY", "APPOINTMENT", "TASK", "REMINDER"] },
+        "memberIds": { "type": "array" },
+        "memberNames": { "type": "array" },
+        "locationOrNote": { "type": "string" },
+        "weatherTag": { "type": "string" },
+        "colorKey": { "type": "string" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "title", "dateString", "startTime", "endTime",
+        "allDay", "eventCategory", "memberIds", "memberNames", "locationOrNote",
+        "weatherTag", "colorKey", "createdAt", "updatedAt"
+      ]
+    },
+    "LibraryBook": {
+      "title": "LibraryBook",
+      "description": "Shared or private home library book with reading progress, shelf location, and lending tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "isbn": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "formatName": { "type": "string" },
+        "shelfLocation": { "type": "string" },
+        "studyAreaId": { "type": "string" },
+        "totalPages": { "type": "integer" },
+        "currentPage": { "type": "integer" },
+        "readingStatus": { "type": "string" },
+        "ownerMemberId": { "type": "string" },
+        "currentReaderMemberId": { "type": "string" },
+        "borrowerName": { "type": "string" },
+        "borrowedDateEpochDay": { "type": "integer" },
+        "dueDateEpochDay": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "keyTakeaway": { "type": "string" },
+        "tags": { "type": "array" },
+        "isFavorite": { "type": "boolean" },
+        "isPrivate": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "title", "author", "isbn",
+        "categoryName", "formatName", "shelfLocation", "studyAreaId", "totalPages", "currentPage",
+        "readingStatus", "ownerMemberId", "currentReaderMemberId", "borrowerName",
+        "borrowedDateEpochDay", "dueDateEpochDay", "rating", "keyTakeaway", "tags",
+        "isFavorite", "isPrivate", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "StudyArea": {
+      "title": "StudyArea",
+      "description": "Shared household study area, desk, or reading nook with environment readiness, quiet hours, and equipment checklist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "roomLocation": { "type": "string" },
+        "environmentTypeName": { "type": "string" },
+        "status": { "type": "string" },
+        "capacity": { "type": "integer" },
+        "noiseLevelLabel": { "type": "string" },
+        "lightingProfile": { "type": "string" },
+        "equipmentChecklistJson": { "type": "string" },
+        "assignedMemberId": { "type": "string" },
+        "currentSessionTopic": { "type": "string" },
+        "quietHoursSchedule": { "type": "string" },
+        "nextScheduledBlockEpochMillis": { "type": "integer" },
+        "readinessScore": { "type": "integer" },
+        "notes": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "name", "roomLocation", "environmentTypeName",
+        "status", "capacity", "noiseLevelLabel", "lightingProfile", "equipmentChecklistJson",
+        "assignedMemberId", "currentSessionTopic", "quietHoursSchedule",
+        "nextScheduledBlockEpochMillis", "readinessScore", "notes", "clientUpdatedAt",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "PersonalGrowthGoal": {
+      "title": "PersonalGrowthGoal",
+      "description": "Personal or family development goal with milestones, weekly target hours, daily habit streaks, and privacy controls.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "memberId": { "type": "string" },
+        "title": { "type": "string" },
+        "pillarName": { "type": "string" },
+        "status": { "type": "string" },
+        "targetSkillOrOutcome": { "type": "string" },
+        "linkedBookId": { "type": "string" },
+        "preferredStudyAreaId": { "type": "string" },
+        "habitPrompt": { "type": "string" },
+        "habitCadenceName": { "type": "string" },
+        "targetMinutesPerWeek": { "type": "integer" },
+        "loggedMinutesThisWeek": { "type": "integer" },
+        "totalLoggedMinutes": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastCompletedEpochDay": { "type": "integer" },
+        "targetDateEpochDay": { "type": "integer" },
+        "rewardPointsOnCompletion": { "type": "integer" },
+        "milestonesJson": { "type": "string" },
+        "reflectionSummary": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "memberId", "title",
+        "pillarName", "status", "targetSkillOrOutcome", "linkedBookId", "preferredStudyAreaId",
+        "habitPrompt", "habitCadenceName", "targetMinutesPerWeek", "loggedMinutesThisWeek",
+        "totalLoggedMinutes", "streakDays", "lastCompletedEpochDay", "targetDateEpochDay",
+        "rewardPointsOnCompletion", "milestonesJson", "reflectionSummary", "isPrivate",
+        "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "StudySessionLog": {
+      "title": "StudySessionLog",
+      "description": "Completed focus or reading session log with duration, pages read, focus rating, and household points awarded.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "memberId": { "type": "string" },
+        "studyAreaId": { "type": "string" },
+        "bookId": { "type": "string" },
+        "growthGoalId": { "type": "string" },
+        "title": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "pagesRead": { "type": "integer" },
+        "focusRating": { "type": "integer" },
+        "pointsAwarded": { "type": "integer" },
+        "sessionEpochDay": { "type": "integer" },
+        "startTimeLabel": { "type": "string" },
+        "takeawayNote": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "memberId", "studyAreaId",
+        "bookId", "growthGoalId", "title", "durationMinutes", "pagesRead", "focusRating",
+        "pointsAwarded", "sessionEpochDay", "startTimeLabel", "takeawayNote", "isPrivate",
+        "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "StudyReflectionNote": {
+      "title": "StudyReflectionNote",
+      "description": "Book highlight, study insight, or personal reflection journal entry with privacy isolation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "memberId": { "type": "string" },
+        "bookId": { "type": "string" },
+        "growthGoalId": { "type": "string" },
+        "noteTypeName": { "type": "string" },
+        "title": { "type": "string" },
+        "quoteOrHighlight": { "type": "string" },
+        "pageReference": { "type": "string" },
+        "reflectionBody": { "type": "string" },
+        "actionItem": { "type": "string" },
+        "tags": { "type": "array" },
+        "isPinned": { "type": "boolean" },
+        "isPrivate": { "type": "boolean" },
+        "createdAtEpochDay": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "memberId", "bookId",
+        "growthGoalId", "noteTypeName", "title", "quoteOrHighlight", "pageReference",
+        "reflectionBody", "actionItem", "tags", "isPinned", "isPrivate",
+        "createdAtEpochDay", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable governance audit log tracking admin role changes, invites, rules, and space resets.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "actionName": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRoleBadge": { "type": "string" },
+        "targetLabel": { "type": "string" },
+        "summary": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "actionName", "categoryName", "actorName",
+        "actorRoleBadge", "targetLabel", "summary", "timestampMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdChecklist": {
+      "title": "HouseholdChecklist",
+      "description": "Shared or private household checklist or reusable template with nested sub-items, assignees, auto-reset cadence, and optional points/approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "linkedSpace": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "templateBlueprint": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "recurrence": { "type": "string" },
+        "resetDaysCsv": { "type": "string" },
+        "resetTime": { "type": "string" },
+        "lastResetCycleKey": { "type": "string" },
+        "gamificationEnabled": { "type": "boolean" },
+        "pointsReward": { "type": "integer" },
+        "streakCount": { "type": "integer" },
+        "bestStreakCount": { "type": "integer" },
+        "lastCompletedDateString": { "type": "string" },
+        "requiresApproval": { "type": "boolean" },
+        "approvalStatus": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "approvalNote": { "type": "string" },
+        "sectionsJson": { "type": "string" },
+        "itemsJson": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "title", "description", "category", "linkedSpace", "pinned", "templateBlueprint",
+        "archived", "ownerMemberId", "ownerMemberName", "recurrence", "resetDaysCsv",
+        "resetTime", "lastResetCycleKey", "gamificationEnabled", "pointsReward", "streakCount",
+        "bestStreakCount", "lastCompletedDateString", "requiresApproval", "approvalStatus",
+        "approvedByName", "approvalNote", "sectionsJson", "itemsJson", "clientUpdatedAt",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChecklistRunLog": {
+      "title": "ChecklistRunLog",
+      "description": "Immutable completion history snapshot for a checklist cycle with points and approval metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "checklistId": { "type": "string" },
+        "checklistTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "cycleKey": { "type": "string" },
+        "completedItemCount": { "type": "integer" },
+        "totalItemCount": { "type": "integer" },
+        "completionPercent": { "type": "integer" },
+        "completedByMemberId": { "type": "string" },
+        "completedByMemberName": { "type": "string" },
+        "pointsAwarded": { "type": "integer" },
+        "approvalStatus": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "notes": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "checklistId", "checklistTitle", "category", "cycleKey", "completedItemCount",
+        "totalItemCount", "completionPercent", "completedByMemberId", "completedByMemberName",
+        "pointsAwarded", "approvalStatus", "approvedByName", "notes", "timestampMillis",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdGoal": {
+      "title": "HouseholdGoal",
+      "description": "Shared or private household goal unified with Personal Growth Goals, milestones, and linked recurring checklists.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string" },
+        "targetDateEpochDay": { "type": "integer" },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "milestonesJson": { "type": "string" },
+        "linkedChecklistIdsJson": { "type": "string" },
+        "linkedGrowthGoalId": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "title", "description", "category", "status", "targetDateEpochDay", "ownerMemberId",
+        "ownerMemberName", "pinned", "archived", "milestonesJson", "linkedChecklistIdsJson",
+        "linkedGrowthGoalId", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "GoalProject": {
+      "title": "GoalProject",
+      "description": "Project under a household or personal growth goal with budget tracking, status, priority, and checklist rollups.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "goalId": { "type": "string" },
+        "linkedGrowthGoalId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "startDateEpochDay": { "type": "integer" },
+        "targetDateEpochDay": { "type": "integer" },
+        "leadMemberId": { "type": "string" },
+        "leadMemberName": { "type": "string" },
+        "budgetAllocatedCents": { "type": "integer" },
+        "expensesJson": { "type": "string" },
+        "linkedChecklistIdsJson": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "goalId", "linkedGrowthGoalId", "title", "description", "status", "priority",
+        "startDateEpochDay", "targetDateEpochDay", "leadMemberId", "leadMemberName",
+        "budgetAllocatedCents", "expensesJson", "linkedChecklistIdsJson", "clientUpdatedAt",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ProjectTask": {
+      "title": "ProjectTask",
+      "description": "Actionable task inside a GoalProject supporting Kanban statuses, dependencies, sub-tasks, and linked checklists.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "projectId": { "type": "string" },
+        "goalId": { "type": "string" },
+        "milestoneId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "assignedMemberId": { "type": "string" },
+        "assignedMemberName": { "type": "string" },
+        "dueDateEpochDay": { "type": "integer" },
+        "estimatedMinutes": { "type": "integer" },
+        "dependsOnTaskIdsJson": { "type": "string" },
+        "subTasksJson": { "type": "string" },
+        "linkedChecklistIdsJson": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "completedAtMillis": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "projectId", "goalId", "milestoneId", "title", "notes", "status", "priority",
+        "assignedMemberId", "assignedMemberName", "dueDateEpochDay", "estimatedMinutes",
+        "dependsOnTaskIdsJson", "subTasksJson", "linkedChecklistIdsJson", "sortOrder",
+        "completedAtMillis", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "HouseholdRoutine": {
+      "title": "HouseholdRoutine",
+      "description": "Shared or private multi-system household routine with time blocks, smart recurrence, Focus Runner steps linked across FamilyOS modules, streak tracking, and optional parent approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "timeBlock": { "type": "string" },
+        "scheduledTime": { "type": "string" },
+        "recurrence": { "type": "string" },
+        "daysOfWeekCsv": { "type": "string" },
+        "lastResetCycleKey": { "type": "string" },
+        "assignedMemberIdsJson": { "type": "string" },
+        "assignedMemberNamesJson": { "type": "string" },
+        "stepsJson": { "type": "string" },
+        "gamificationEnabled": { "type": "boolean" },
+        "pointsReward": { "type": "integer" },
+        "requiresApproval": { "type": "boolean" },
+        "approvalStatus": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "approvalNote": { "type": "string" },
+        "streakCount": { "type": "integer" },
+        "bestStreakCount": { "type": "integer" },
+        "lastCompletedDateString": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "templateBlueprint": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "ownerMemberId": { "type": "string" },
+        "ownerMemberName": { "type": "string" },
+        "createdByMemberId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "title", "description", "timeBlock", "scheduledTime", "recurrence", "daysOfWeekCsv",
+        "lastResetCycleKey", "assignedMemberIdsJson", "assignedMemberNamesJson", "stepsJson",
+        "gamificationEnabled", "pointsReward", "requiresApproval", "approvalStatus",
+        "approvedByName", "approvalNote", "streakCount", "bestStreakCount",
+        "lastCompletedDateString", "pinned", "templateBlueprint", "archived",
+        "ownerMemberId", "ownerMemberName", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "RoutineRunLog": {
+      "title": "RoutineRunLog",
+      "description": "Immutable completion history snapshot for a household routine session with elapsed duration, points, and parent sign-off metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "visibleToUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "privateItem": { "type": "boolean" },
+        "routineId": { "type": "string" },
+        "routineTitle": { "type": "string" },
+        "timeBlock": { "type": "string" },
+        "cycleKey": { "type": "string" },
+        "completedStepCount": { "type": "integer" },
+        "totalStepCount": { "type": "integer" },
+        "completionPercent": { "type": "integer" },
+        "durationSecondsSpent": { "type": "integer" },
+        "completedByMemberId": { "type": "string" },
+        "completedByMemberName": { "type": "string" },
+        "pointsAwarded": { "type": "integer" },
+        "approvalStatus": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "notes": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "householdId", "memberUids", "visibleToUids", "ownerUid", "privateItem",
+        "routineId", "routineTitle", "timeBlock", "cycleKey", "completedStepCount",
+        "totalStepCount", "completionPercent", "durationSecondsSpent", "completedByMemberId",
+        "completedByMemberName", "pointsAwarded", "approvalStatus", "approvedByName",
+        "notes", "timestampMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "FinancialProfileDoc": {
+      "title": "FinancialProfileDoc",
+      "description": "Personal or shared household financial configuration, income baseline, reserves target, and check-in preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "householdType": { "type": "string" },
+        "accountMode": { "type": "string" },
+        "monthlyIncomeCents": { "type": "integer" },
+        "incomeIncludesPartner": { "type": "boolean" },
+        "partnerName": { "type": "string" },
+        "partnerMonthlyIncomeCents": { "type": "integer" },
+        "cashReserveCents": { "type": "integer" },
+        "savingsReserveCents": { "type": "integer" },
+        "emergencyTargetMonths": { "type": "integer" },
+        "payDayOfMonth": { "type": "integer" },
+        "checkInDayOfMonth": { "type": "integer" },
+        "coupleCheckInNotes": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "ownerUid", "displayName", "householdType", "accountMode", "monthlyIncomeCents", "currencyCode", "createdAt", "updatedAt"]
+    },
+    "MoneyLocationDoc": {
+      "title": "MoneyLocationDoc",
+      "description": "Real-world checking, savings, debit card, cash safe, or brokerage account with optional Home Bank treasury backing flag.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "institutionName": { "type": "string" },
+        "last4Digits": { "type": "string" },
+        "balanceCents": { "type": "integer" },
+        "annualYieldPercent": { "type": "number" },
+        "ownerMemberId": { "type": "string" },
+        "ownerLabel": { "type": "string" },
+        "countsTowardHomeBankBacking": { "type": "boolean" },
+        "lastVerifiedAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "name", "type", "balanceCents", "countsTowardHomeBankBacking", "createdAt", "updatedAt"]
+    },
+    "RecurringDepositDoc": {
+      "title": "RecurringDepositDoc",
+      "description": "Scheduled paycheck or income deposit routing into a money location.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAccountId": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "frequency": { "type": "string" },
+        "nextPayDayOfMonth": { "type": "integer" },
+        "isVariable": { "type": "boolean" },
+        "isEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "title", "targetAccountId", "amountCents", "frequency", "nextPayDayOfMonth", "createdAt", "updatedAt"]
+    },
+    "AccountTransactionDoc": {
+      "title": "AccountTransactionDoc",
+      "description": "Cash-flow transaction ledger entry across deposits, withdrawals, transfers, card payments, and scanned receipts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "accountId": { "type": "string" },
+        "direction": { "type": "string" },
+        "category": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "note": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "accountId", "direction", "category", "amountCents", "timestampMillis", "createdAt", "updatedAt"]
+    },
+    "RecurringExpenseDoc": {
+      "title": "RecurringExpenseDoc",
+      "description": "Recurring household or personal bill or subscription with due day, auto-pay, and monthly paid status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "ownershipScope": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "dueDayOfMonth": { "type": "integer" },
+        "isAutoPay": { "type": "boolean" },
+        "isSubscription": { "type": "boolean" },
+        "paidThisMonth": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "name", "category", "ownershipScope", "amountCents", "dueDayOfMonth", "createdAt", "updatedAt"]
+    },
+    "CreditCardDoc": {
+      "title": "CreditCardDoc",
+      "description": "Tracked credit card statement balance, credit limit, APR, and planned monthly payoff schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "nickname": { "type": "string" },
+        "issuer": { "type": "string" },
+        "statementBalanceCents": { "type": "integer" },
+        "creditLimitCents": { "type": "integer" },
+        "aprPercent": { "type": "number" },
+        "minimumPaymentCents": { "type": "integer" },
+        "plannedMonthlyPaymentCents": { "type": "integer" },
+        "dueDayOfMonth": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "nickname", "statementBalanceCents", "creditLimitCents", "aprPercent", "dueDayOfMonth", "createdAt", "updatedAt"]
+    },
+    "CoupleMilestoneDoc": {
+      "title": "CoupleMilestoneDoc",
+      "description": "Long-term milestone savings goal with compounding projection and vision board image.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAmountCents": { "type": "integer" },
+        "savedSoFarCents": { "type": "integer" },
+        "monthlyContributionCents": { "type": "integer" },
+        "expectedAnnualReturnPercent": { "type": "number" },
+        "priorityRank": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "type", "title", "targetAmountCents", "savedSoFarCents", "priorityRank", "createdAt", "updatedAt"]
+    },
+    "FinanceWishlistItemDoc": {
+      "title": "FinanceWishlistItemDoc",
+      "description": "Buy-vs-Save goal or prioritized family purchase item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "title": { "type": "string" },
+        "priceCents": { "type": "integer" },
+        "savedForGoalCents": { "type": "integer" },
+        "durationType": { "type": "string" },
+        "priority": { "type": "string" },
+        "priorityRank": { "type": "integer" },
+        "purchased": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "title", "priceCents", "savedForGoalCents", "durationType", "priority", "priorityRank", "createdAt", "updatedAt"]
+    },
+    "GoalInstallmentDoc": {
+      "title": "GoalInstallmentDoc",
+      "description": "Monthly funded installment step inside a Buy-vs-Save goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "parentGoalId": { "type": "string" },
+        "monthNumber": { "type": "integer" },
+        "amountCents": { "type": "integer" },
+        "paid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "parentGoalId", "monthNumber", "amountCents", "paid", "createdAt", "updatedAt"]
+    },
+    "ScheduledReminderDoc": {
+      "title": "ScheduledReminderDoc",
+      "description": "Scheduled finance due-date, paycheck, allowance, or check-in reminder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "title": { "type": "string" },
+        "reminderType": { "type": "string" },
+        "dueDateEpochMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "title", "reminderType", "dueDateEpochMillis", "createdAt", "updatedAt"]
+    },
+    "MonthlyCheckInDoc": {
+      "title": "MonthlyCheckInDoc",
+      "description": "Logged monthly financial alignment and check-in snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "cashSnapshotCents": { "type": "integer" },
+        "totalDebtBalanceCents": { "type": "integer" },
+        "stressScore": { "type": "integer" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "monthKey", "cashSnapshotCents", "stressScore", "timestampMillis", "createdAt", "updatedAt"]
+    },
+    "HomeBankAccountDoc": {
+      "title": "HomeBankAccountDoc",
+      "description": "Family Home Bank virtual jar (Treasury, Spend, Save, Give, Shared Goal, Loan) with pendingHoldCents isolation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "ownerMemberId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "accountType": { "type": "string" },
+        "title": { "type": "string" },
+        "balanceCents": { "type": "integer" },
+        "pendingHoldCents": { "type": "integer" },
+        "interestApyPercent": { "type": "number" },
+        "locked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "ownerMemberId", "accountType", "title", "balanceCents", "pendingHoldCents", "locked", "createdAt", "updatedAt"]
+    },
+    "HomeBankTransferRequestDoc": {
+      "title": "HomeBankTransferRequestDoc",
+      "description": "Two-phase Home Bank payout, transfer, or purchase approval request with state transitions PENDING_REAL_ACTION -> MARKED_PAID -> SETTLED/DECLINED/CANCELLED.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "requesterMemberId": { "type": "string" },
+        "requesterUid": { "type": "string" },
+        "sourceAccountId": { "type": "string" },
+        "requestType": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "status": { "type": "string" },
+        "payoutMethod": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "requesterMemberId", "requesterUid", "sourceAccountId", "requestType", "amountCents", "status", "payoutMethod", "createdAt", "updatedAt"]
+    },
+    "HomeBankTransactionDoc": {
+      "title": "HomeBankTransactionDoc",
+      "description": "Immutable append-only double-entry Home Bank transaction ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "accountId": { "type": "string" },
+        "direction": { "type": "string" },
+        "category": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "runningBalanceCents": { "type": "integer" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "accountId", "direction", "category", "amountCents", "runningBalanceCents", "createdAtMillis", "createdAt"]
+    },
+    "HomeBankRuleDoc": {
+      "title": "HomeBankRuleDoc",
+      "description": "Home Bank recurring allowance split, capped Save-Jar interest APY, and chore-point payout rule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "targetMemberId": { "type": "string" },
+        "ruleType": { "type": "string" },
+        "title": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "targetMemberId", "ruleType", "title", "amountCents", "enabled", "createdAt", "updatedAt"]
+    },
+    "FinanceAccessMemberDoc": {
+      "title": "FinanceAccessMemberDoc",
+      "description": "Per-member Finance & Home Bank role permissions, Junior privacy flags, and max autonomous transfer limits.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string" },
+        "hideHouseholdBankBalances": { "type": "boolean" },
+        "lockSaveAndGiveJars": { "type": "boolean" },
+        "maxTransferRequestCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "memberUid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "FinanceGovernanceRulesDoc": {
+      "title": "FinanceGovernanceRulesDoc",
+      "description": "Household financial guardrails, large transaction alert thresholds, Home Bank treasury floor, and merchant rules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "singleTransactionAlertCents": { "type": "integer" },
+        "homeBankTreasuryFloorCents": { "type": "integer" },
+        "merchantRulesJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "householdId", "memberUids", "singleTransactionAlertCents", "homeBankTreasuryFloorCents", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Shared household workspaces restricted to approved members."
+    },
+    "/household_codes/{codeId}": {
+      "schema": { "$ref": "#/entities/HouseholdCode" },
+      "description": "Unique family code directory enabling exact single-code lookup without exposing household data."
+    },
+    "/household_memberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/HouseholdMembership" },
+      "description": "Household membership requests and approval states ('pending', 'approved', 'declined')."
+    },
+    "/household_groceries/{itemId}": {
+      "schema": { "$ref": "#/entities/HouseholdGrocery" },
+      "description": "Shared multi-user shopping list items with low-stock status and shopper attribution."
+    },
+    "/households/{householdId}/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/HouseholdRecipe" },
+      "description": "Shared cookbook recipes synchronized instantly across approved household devices."
+    },
+    "/households/{householdId}/meals/{mealId}": {
+      "schema": { "$ref": "#/entities/HouseholdMeal" },
+      "description": "Shared planned meals synchronized instantly across approved household devices."
+    },
+    "/households/{householdId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/HouseholdInventory" },
+      "description": "Shared pantry, fridge, freezer, and spice rack inventory synchronized instantly across devices."
+    },
+    "/households/{householdId}/movements/{movementId}": {
+      "schema": { "$ref": "#/entities/HouseholdMovement" },
+      "description": "Shared inventory movement audit log synchronized across devices."
+    },
+    "/households/{householdId}/waste/{wasteId}": {
+      "schema": { "$ref": "#/entities/HouseholdWaste" },
+      "description": "Shared food waste logs synchronized across devices."
+    },
+    "/households/{householdId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/HouseholdMemberProfile" },
+      "description": "Shared household member dietary and allergy profiles synchronized across devices."
+    },
+    "/households/{householdId}/workspace/{docId}": {
+      "schema": { "$ref": "#/entities/HouseholdWorkspaceSettings" },
+      "description": "Shared workspace settings ('settings') and Admin permissions/reset policy ('permissions')."
+    },
+    "/households/{householdId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/HouseholdActivity" },
+      "description": "Live household change events powering real-time member banners, Android notifications, and the Sync Center activity feed."
+    },
+    "/households/{householdId}/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin governance audit log entries tracking role changes, invites, ownership transfers, rules, and space resets."
+    },
+    "/households/{householdId}/chores/{choreId}": {
+      "schema": { "$ref": "#/entities/HouseholdChore" },
+      "description": "Shared household chores with smart rotation, meal links, multi-step checklists, reference/proof photos, and parent approval status."
+    },
+    "/households/{householdId}/chore_supplies/{supplyId}": {
+      "schema": { "$ref": "#/entities/ChoreSupplyItem" },
+      "description": "Shared household cleaning supplies inventory linked with chores and the Kitchen shopping list."
+    },
+    "/households/{householdId}/chore_rewards/{rewardId}": {
+      "schema": { "$ref": "#/entities/ChoreReward" },
+      "description": "Redeemable family chore rewards."
+    },
+    "/households/{householdId}/chore_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ChoreActivityLog" },
+      "description": "Immutable points ledger entries for chore completions, approvals, streaks, and redemptions."
+    },
+    "/households/{householdId}/wardrobe_items/{itemId}": {
+      "schema": { "$ref": "#/entities/WardrobeItem" },
+      "description": "Household garments synchronized with optional owner-private isolation."
+    },
+    "/households/{householdId}/wardrobe_outfits/{outfitId}": {
+      "schema": { "$ref": "#/entities/OutfitPlan" },
+      "description": "Scheduled outfits with wear tracking and optional owner-private isolation."
+    },
+    "/households/{householdId}/wardrobe_capsules/{capsuleId}": {
+      "schema": { "$ref": "#/entities/WardrobeCapsule" },
+      "description": "Wardrobe capsules and trip packing checklists."
+    },
+    "/households/{householdId}/body_routines/{routineId}": {
+      "schema": { "$ref": "#/entities/BodyCareRoutine" },
+      "description": "Scheduled AM/PM/Weekly body care routines and streaks."
+    },
+    "/households/{householdId}/body_products/{productId}": {
+      "schema": { "$ref": "#/entities/BodyCareProduct" },
+      "description": "Body care shelf inventory with PAO expiry and stock level alerts."
+    },
+    "/households/{householdId}/body_logs/{logId}": {
+      "schema": { "$ref": "#/entities/BodyCareLog" },
+      "description": "Immutable completion history for body care routines."
+    },
+    "/households/{householdId}/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/HouseholdWishlistItem" },
+      "description": "Shared or private personal wishlist items scoped to Kitchen, Chores, Wardrobe, or Body Care."
+    },
+    "/households/{householdId}/relationship_people/{personId}": {
+      "schema": { "$ref": "#/entities/RelationshipPerson" },
+      "description": "Close household and extended family relationship profiles with preferences, check-in schedules, and important dates."
+    },
+    "/households/{householdId}/relationship_links/{linkId}": {
+      "schema": { "$ref": "#/entities/RelationshipLink" },
+      "description": "Generational and familial relationship links powering the interactive Family Tree."
+    },
+    "/households/{householdId}/relationship_interactions/{interactionId}": {
+      "schema": { "$ref": "#/entities/RelationshipInteractionLog" },
+      "description": "Logged check-ins and interaction history for family bonds and external contacts."
+    },
+    "/households/{householdId}/relationship_milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/RelationshipMilestone" },
+      "description": "Important recurring or one-time relationship milestones, anniversaries, and family traditions."
+    },
+    "/households/{householdId}/external_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ExternalContact" },
+      "description": "Household External Network CRM directory for friends, neighbors, care providers, and emergency contacts."
+    },
+    "/households/{householdId}/maintenance_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTask" },
+      "description": "Shared preventive home maintenance tasks synchronized across devices."
+    },
+    "/households/{householdId}/maintenance_service_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MaintenanceServiceLog" },
+      "description": "Shared service records and technician visit logs synchronized across devices."
+    },
+    "/households/{householdId}/household_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/HouseholdNote" },
+      "description": "Shared pinned household notes and checklist reminders."
+    },
+    "/households/{householdId}/calendar_events/{eventId}": {
+      "schema": { "$ref": "#/entities/FamilyCalendarEvent" },
+      "description": "Shared household calendar events synchronized across devices."
+    },
+    "/households/{householdId}/library_books/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryBook" },
+      "description": "Shared or private home library catalog books, reading progress, and lending tracker."
+    },
+    "/households/{householdId}/study_areas/{areaId}": {
+      "schema": { "$ref": "#/entities/StudyArea" },
+      "description": "Shared home study areas, reading nooks, quiet hours, and equipment readiness checklists."
+    },
+    "/households/{householdId}/growth_goals/{goalId}": {
+      "schema": { "$ref": "#/entities/PersonalGrowthGoal" },
+      "description": "Personal or family development goals, skill paths, and daily practice habits."
+    },
+    "/households/{householdId}/study_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySessionLog" },
+      "description": "Focus timer and study session logs linked to books, study areas, and growth goals."
+    },
+    "/households/{householdId}/study_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyReflectionNote" },
+      "description": "Book highlights, study notes, and personal growth reflections."
+    },
+    "/households/{householdId}/checklists/{checklistId}": {
+      "schema": { "$ref": "#/entities/HouseholdChecklist" },
+      "description": "Shared or private household checklists and reusable templates across all FamilyOS spaces."
+    },
+    "/households/{householdId}/checklist_runs/{runId}": {
+      "schema": { "$ref": "#/entities/ChecklistRunLog" },
+      "description": "Immutable completion history runs for recurring and one-time checklists."
+    },
+    "/households/{householdId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/HouseholdGoal" },
+      "description": "Shared or private household goals unified with Personal Growth Goals and linked checklists."
+    },
+    "/households/{householdId}/goal_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/GoalProject" },
+      "description": "Goal projects with budgets, milestones, Kanban tasks, and two-way checklist rollups."
+    },
+    "/households/{householdId}/project_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ProjectTask" },
+      "description": "Project tasks with assignees, priorities, dependencies, sub-tasks, and linked checklists."
+    },
+    "/households/{householdId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/HouseholdRoutine" },
+      "description": "Shared or private cross-system routines with time blocks, timed steps, recurrence, streaks, and optional parent approval."
+    },
+    "/households/{householdId}/routine_runs/{runId}": {
+      "schema": { "$ref": "#/entities/RoutineRunLog" },
+      "description": "Completion history logs for household routine focus runs."
+    },
+    "/users/{userId}": {
+      "schema": { "type": "object" },
+      "description": "Strictly owner-scoped private user profile root for personal Finance vault settings."
+    },
+    "/users/{userId}/financeProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FinancialProfileDoc" },
+      "description": "Owner-private financial profile."
+    },
+    "/users/{userId}/moneyLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/MoneyLocationDoc" },
+      "description": "Owner-private real-world money locations."
+    },
+    "/users/{userId}/recurringDeposits/{depositId}": {
+      "schema": { "$ref": "#/entities/RecurringDepositDoc" },
+      "description": "Owner-private recurring income deposits."
+    },
+    "/users/{userId}/accountTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/AccountTransactionDoc" },
+      "description": "Owner-private cash-flow ledger."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/RecurringExpenseDoc" },
+      "description": "Owner-private recurring bills and subscriptions."
+    },
+    "/users/{userId}/creditCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CreditCardDoc" },
+      "description": "Owner-private credit cards and payoff plans."
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/CoupleMilestoneDoc" },
+      "description": "Owner-private long-term milestones."
+    },
+    "/users/{userId}/financeWishlistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/FinanceWishlistItemDoc" },
+      "description": "Owner-private Buy-vs-Save goals."
+    },
+    "/users/{userId}/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/GoalInstallmentDoc" },
+      "description": "Owner-private savings goal installments."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ScheduledReminderDoc" },
+      "description": "Owner-private financial reminders."
+    },
+    "/users/{userId}/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/MonthlyCheckInDoc" },
+      "description": "Owner-private monthly financial check-ins."
+    },
+    "/households/{householdId}/financeProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FinancialProfileDoc" },
+      "description": "Shared household financial profile (non-colliding with household member profiles)."
+    },
+    "/households/{householdId}/moneyLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/MoneyLocationDoc" },
+      "description": "Shared household real-world money locations and Home Bank treasury backing accounts."
+    },
+    "/households/{householdId}/recurringDeposits/{depositId}": {
+      "schema": { "$ref": "#/entities/RecurringDepositDoc" },
+      "description": "Shared household paychecks and deposits."
+    },
+    "/households/{householdId}/accountTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/AccountTransactionDoc" },
+      "description": "Shared household cash-flow ledger and scanned receipts."
+    },
+    "/households/{householdId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/RecurringExpenseDoc" },
+      "description": "Shared household bills and subscriptions."
+    },
+    "/households/{householdId}/creditCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CreditCardDoc" },
+      "description": "Shared household credit cards."
+    },
+    "/households/{householdId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/CoupleMilestoneDoc" },
+      "description": "Shared household wealth and life milestones."
+    },
+    "/households/{householdId}/financeWishlistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/FinanceWishlistItemDoc" },
+      "description": "Shared household Buy-vs-Save priority goals (non-colliding with Space Wishlists)."
+    },
+    "/households/{householdId}/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/GoalInstallmentDoc" },
+      "description": "Shared household goal monthly installments."
+    },
+    "/households/{householdId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ScheduledReminderDoc" },
+      "description": "Shared household finance reminders."
+    },
+    "/households/{householdId}/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/MonthlyCheckInDoc" },
+      "description": "Shared household monthly check-in alignment logs."
+    },
+    "/households/{householdId}/homeBankAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/HomeBankAccountDoc" },
+      "description": "Home Bank treasury backing pot and Spend/Save/Give member jars."
+    },
+    "/households/{householdId}/homeBankTransferRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/HomeBankTransferRequestDoc" },
+      "description": "Two-phase Home Bank approval and payout requests."
+    },
+    "/households/{householdId}/homeBankTransactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/HomeBankTransactionDoc" },
+      "description": "Immutable double-entry Home Bank transaction ledger."
+    },
+    "/households/{householdId}/homeBankRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/HomeBankRuleDoc" },
+      "description": "Home Bank automated allowance splits, capped Save-Jar interest APY, and chore bonus rules."
+    },
+    "/households/{householdId}/financeAccess/{memberId}": {
+      "schema": { "$ref": "#/entities/FinanceAccessMemberDoc" },
+      "description": "Per-member Finance & Home Bank granular role capabilities and Junior privacy flags."
+    },
+    "/households/{householdId}/financeGovernance/{docId}": {
+      "schema": { "$ref": "#/entities/FinanceGovernanceRulesDoc" },
+      "description": "Household financial guardrails, merchant auto-categorization rules, and security blocklist."
+    }
+  }
+}

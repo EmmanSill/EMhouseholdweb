@@ -1,0 +1,6 @@
+{
+  "name": "EM Finance",
+  "description": "EM Finance — private household and personal wealth planner with smart buy-vs-save goals, recurring bills and credit card tracking, Home Bank family jars and allowances, interactive data filtering, printable offline continuity kits, and real-time cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

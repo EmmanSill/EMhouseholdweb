@@ -1,0 +1,2191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Core Auth, Ownership & Primitive Helpers ────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAppOwner() {
+      return isSignedIn() &&
+             request.auth.token.email == 'emmanuelsillah19@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNumber(v) {
+      return v is int || v is float;
+    }
+
+    function isNonEmptyStr(v, maxLen) {
+      return v is string && v.size() >= 1 && v.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNullableId(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is string && isValidId(data[key]));
+    }
+
+    function isOptNullableStr(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptInt(data, key) {
+      return !(key in data) || data[key] is int;
+    }
+
+    function isOptNullableInt(data, key) {
+      return !(key in data) || data[key] == null || data[key] is int;
+    }
+
+    function hasValidCreatedAt(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function hasValidTimestamps(data) {
+      return hasValidCreatedAt(data) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemberUids(list) {
+      return list is list && list.size() >= 1 && list.size() <= 20 && list[0] is string;
+    }
+
+    function isValidCreatorMetadata(data) {
+      return isOptStr(data, 'createdByUid', 128) && isOptStr(data, 'createdByName', 100);
+    }
+
+    function hasValidCreateCreator(data) {
+      return isValidCreatorMetadata(data) &&
+             (!('createdByUid' in data) || data.createdByUid == '' || data.createdByUid == request.auth.uid);
+    }
+
+    function isValidAuthorUid(data) {
+      return isNonEmptyStr(data.userId, 128);
+    }
+
+    function isOptScopeFields(data) {
+      return (!('scope' in data) || data.scope in ['FAMILY_SHARED', 'PERSONAL_PRIVATE']) &&
+             isOptStr(data, 'ownerUid', 128);
+    }
+
+    // ── User-Scoped CRUD Helpers ────────────────────────────────────────
+
+    function canListUserScope(userId) {
+      return isOwner(userId) || isAppOwner();
+    }
+
+    function canReadOrDeleteUserDoc(userId, docId) {
+      return canListUserScope(userId) && isValidId(docId);
+    }
+
+    function canCreateUserSubdoc(userId, docId, reqKeys, allowedKeys) {
+      return isOwner(userId) &&
+             isValidId(docId) &&
+             incoming().keys().hasAll(reqKeys) &&
+             incoming().keys().hasOnly(allowedKeys);
+    }
+
+    function canUpdateUserSubdoc(userId, docId, mutableKeys) {
+      return isOwner(userId) &&
+             isValidId(docId) &&
+             incoming().userId == existing().userId &&
+             incoming().createdAt == existing().createdAt &&
+             incoming().diff(existing()).affectedKeys().hasOnly(mutableKeys);
+    }
+
+    // ── Core Financial Entity Validators ────────────────────────────────
+
+    function isValidUserAccount(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isNonEmptyStr(data.displayName, 120) &&
+             isOptStr(data, 'email', 200) &&
+             isOptStr(data, 'photoUrl', 1000) &&
+             (!('accountType' in data) || data.accountType in ['WORKING', 'STUDENT_SAVINGS']) &&
+             (!('ownerAge' in data) || (data.ownerAge is int && data.ownerAge >= 13 && data.ownerAge <= 120)) &&
+             (!('householdType' in data) || data.householdType in ['SOLO', 'COUPLE', 'SINGLE_PARENT', 'FAMILY']) &&
+             isOptStr(data, 'householdName', 80) &&
+             isOptStr(data, 'activeHouseholdId', 128) &&
+             isOptStr(data, 'linkedMemberId', 128) &&
+             isOptStr(data, 'pendingJoinHouseholdId', 128) &&
+             isOptStr(data, 'pendingJoinHouseholdName', 80) &&
+             isOptStr(data, 'pendingJoinShortId', 16) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidFinancialProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidNumber(data.monthlySalary) && data.monthlySalary >= 0 &&
+             isValidNumber(data.existingSavings) && data.existingSavings >= 0 &&
+             data.targetEmergencyMonths is int && data.targetEmergencyMonths >= 0 && data.targetEmergencyMonths <= 60 &&
+             isValidNumber(data.unplannedBufferPercent) && data.unplannedBufferPercent >= 0 && data.unplannedBufferPercent <= 100 &&
+             isValidNumber(data.discretionaryBudgetCap) && data.discretionaryBudgetCap >= 0 &&
+             isNonEmptyStr(data.currencySymbol, 8) &&
+             isNonEmptyStr(data.partner1Name, 80) &&
+             data.partner1IsVariable is bool &&
+             isValidNumber(data.partner1MinIncome) && data.partner1MinIncome >= 0 &&
+             isValidNumber(data.partner1ExpectedIncome) && data.partner1ExpectedIncome >= 0 &&
+             data.partner2Name is string && data.partner2Name.size() <= 80 &&
+             data.partner2IsVariable is bool &&
+             isValidNumber(data.partner2MinIncome) && data.partner2MinIncome >= 0 &&
+             isValidNumber(data.partner2ExpectedIncome) && data.partner2ExpectedIncome >= 0 &&
+             (!('accountType' in data) || data.accountType in ['WORKING', 'STUDENT_SAVINGS']) &&
+             (!('ownerAge' in data) || (data.ownerAge is int && data.ownerAge >= 13 && data.ownerAge <= 120)) &&
+             isOptBool(data, 'parentSupportEnabled') &&
+             isOptStr(data, 'parentSupporterName', 80) &&
+             (!('parentMonthlySupport' in data) || (isValidNumber(data.parentMonthlySupport) && data.parentMonthlySupport >= 0)) &&
+             isOptBool(data, 'onboardingCompleted') &&
+             (!('householdType' in data) || data.householdType in ['SOLO', 'COUPLE', 'SINGLE_PARENT', 'FAMILY']) &&
+             isOptStr(data, 'householdName', 80) &&
+             isOptBool(data, 'partner1IsWorking') &&
+             isOptBool(data, 'partner2IsWorking') &&
+             isOptStr(data, 'creatorUid', 128) &&
+             isOptStr(data, 'creatorEmail', 200) &&
+             (!('defaultHorizonMonths' in data) || (data.defaultHorizonMonths is int && data.defaultHorizonMonths >= 12 && data.defaultHorizonMonths <= 60)) &&
+             (!('monthlyReviewDay' in data) || (data.monthlyReviewDay is int && data.monthlyReviewDay >= 1 && data.monthlyReviewDay <= 28)) &&
+             isOptBool(data, 'autoSyncBankBalanceOnCheckIn') &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidCoupleMilestone(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.title, 140) &&
+             data.milestoneType in ['CAR', 'BIGGER_PLACE', 'FUTURE_CHILDREN', 'INVESTMENTS', 'CUSTOM'] &&
+             isValidNumber(data.targetAmount) && data.targetAmount >= 0 &&
+             isValidNumber(data.savedAmount) && data.savedAmount >= 0 &&
+             isValidNumber(data.monthlyContribution) && data.monthlyContribution >= 0 &&
+             isValidNumber(data.annualReturnPercent) && data.annualReturnPercent >= 0 && data.annualReturnPercent <= 100 &&
+             data.targetDateMillis is int &&
+             data.priority in ['MUST_HAVE', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             isOptStr(data, 'visionImageUri', 1000) &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidRecurringExpense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.title, 140) &&
+             isValidNumber(data.amount) && data.amount >= 0 &&
+             isNonEmptyStr(data.category, 60) &&
+             data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31 &&
+             data.autoPay is bool &&
+             data.paidThisMonth is bool &&
+             (!('ownershipScope' in data) || data.ownershipScope in ['JOINT', 'PERSONAL']) &&
+             isOptStr(data, 'ownerLabel', 60) &&
+             isOptStr(data, 'paymentSourceLabel', 100) &&
+             isOptNullableId(data, 'sourceAccountId') &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidCreditCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.cardName, 140) &&
+             isValidNumber(data.currentBalance) && data.currentBalance >= 0 &&
+             isValidNumber(data.minimumPayment) && data.minimumPayment >= 0 &&
+             isValidNumber(data.plannedMonthlyPayment) && data.plannedMonthlyPayment >= 0 &&
+             isValidNumber(data.aprPercent) && data.aprPercent >= 0 && data.aprPercent <= 200 &&
+             data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31 &&
+             (!('creditLimit' in data) || (isValidNumber(data.creditLimit) && data.creditLimit >= 0)) &&
+             isOptStr(data, 'last4Digits', 8) &&
+             isOptStr(data, 'ownerLabel', 80) &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidWishlistItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.title, 160) &&
+             isValidNumber(data.price) && data.price >= 0 &&
+             data.linkUrl is string && data.linkUrl.size() <= 1000 &&
+             data.photoUri is string && data.photoUri.size() <= 1000 &&
+             data.priority in ['MUST_HAVE', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.targetDateMillis is int &&
+             isNonEmptyStr(data.category, 60) &&
+             data.savingsGoal is bool &&
+             data.purchased is bool &&
+             isOptInt(data, 'purchasedDateMillis') &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.createdAtMillis is int &&
+             isOptInt(data, 'startDateMillis') &&
+             (!('durationType' in data) || data.durationType in ['FIXED_MONTHS', 'TARGET_DATE', 'ONGOING']) &&
+             isOptStr(data, 'mainSavingAccount', 120) &&
+             isOptInt(data, 'priorityOrder') &&
+             (!('monthlyCapAmount' in data) || data.monthlyCapAmount == null || (isValidNumber(data.monthlyCapAmount) && data.monthlyCapAmount >= 0)) &&
+             isOptStr(data, 'documentUri', 1000) &&
+             isOptStr(data, 'documentName', 240) &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidGoalInstallment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             data.wishlistItemId is int && data.wishlistItemId >= 0 &&
+             data.monthIndex is int && data.monthIndex >= 0 && data.monthIndex <= 120 &&
+             isNonEmptyStr(data.monthLabel, 100) &&
+             isValidNumber(data.installmentAmount) && data.installmentAmount >= 0 &&
+             data.paid is bool &&
+             isOptInt(data, 'paidDateMillis') &&
+             isOptNullableId(data, 'sourceAccountId') &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidScheduledReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.title, 160) &&
+             data.reminderType in ['TRANSFER', 'WITHDRAWAL', 'INCOME_CHECK', 'BANK_BALANCE_CHECK', 'TREND_REVIEW'] &&
+             isValidNumber(data.amount) && data.amount >= 0 &&
+             data.dayOfMonth is int && data.dayOfMonth >= 1 && data.dayOfMonth <= 31 &&
+             isOptInt(data, 'linkedMilestoneId') &&
+             data.targetAccountNotes is string && data.targetAccountNotes.size() <= 1000 &&
+             data.completedThisMonth is bool &&
+             data.enabled is bool &&
+             isOptInt(data, 'lastCompletedMillis') &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidMonthlyCheckIn(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.monthYearLabel, 60) &&
+             data.timestampMillis is int &&
+             isValidNumber(data.plannedCombinedIncome) &&
+             isValidNumber(data.actualPartner1Income) &&
+             isValidNumber(data.actualPartner2Income) &&
+             isValidNumber(data.actualCombinedIncome) &&
+             data.incomeWasConsistent is bool &&
+             isValidNumber(data.plannedSavingsBalance) &&
+             isValidNumber(data.actualVerifiedBankBalance) &&
+             isValidNumber(data.balanceVariance) &&
+             isValidNumber(data.linkedTransferAmount) &&
+             data.reviewNotes is string && data.reviewNotes.size() <= 1000 &&
+             (!('actualRecurringSpending' in data) || (isValidNumber(data.actualRecurringSpending) && data.actualRecurringSpending >= 0)) &&
+             (!('actualOneTimeSpending' in data) || (isValidNumber(data.actualOneTimeSpending) && data.actualOneTimeSpending >= 0)) &&
+             isOptStr(data, 'topSpendingCategoriesSummary', 400) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidHouseholdMember(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localId is int && data.localId >= 0 &&
+             isNonEmptyStr(data.name, 80) &&
+             data.role in ['SPOUSE', 'CHILD', 'PARENT', 'RELATIVE', 'OTHER'] &&
+             data.age is int && data.age >= 0 && data.age <= 120 &&
+             data.working is bool &&
+             isValidNumber(data.monthlyIncome) && data.monthlyIncome >= 0 &&
+             isValidNumber(data.monthlyAllowance) && data.monthlyAllowance >= 0 &&
+             data.notes is string && data.notes.size() <= 400 &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidMoneyLocation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.locationId is string && isValidId(data.locationId) &&
+             isNonEmptyStr(data.name, 100) &&
+             data.type in ['BANK_CHECKING', 'BANK_SAVINGS', 'DEBIT_CARD', 'CASH_SAFE', 'INVESTMENT'] &&
+             data.institutionName is string && data.institutionName.size() <= 100 &&
+             data.last4Digits is string && data.last4Digits.size() <= 8 &&
+             data.balanceCents is int && data.balanceCents >= 0 &&
+             isOptNullableId(data, 'linkedAccountId') &&
+             isValidNumber(data.annualYieldPercent) && data.annualYieldPercent >= 0 && data.annualYieldPercent <= 100 &&
+             data.storageLocationNote is string && data.storageLocationNote.size() <= 240 &&
+             isNonEmptyStr(data.ownerMemberId, 128) &&
+             isNonEmptyStr(data.ownerLabel, 80) &&
+             data.countsTowardHomeBankBacking is bool &&
+             data.lastVerifiedAt is int &&
+             data.updatedAtMillis is int &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidRecurringDeposit(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.depositId is string && isValidId(data.depositId) &&
+             isNonEmptyStr(data.title, 120) &&
+             data.targetAccountId is string && isValidId(data.targetAccountId) &&
+             data.amountCents is int && data.amountCents >= 0 &&
+             data.frequency in ['WEEKLY', 'BIWEEKLY', 'SEMI_MONTHLY', 'MONTHLY'] &&
+             data.nextPayDayOfMonth is int && data.nextPayDayOfMonth >= 1 && data.nextPayDayOfMonth <= 31 &&
+             isOptNullableInt(data, 'nextPayDateMillis') &&
+             isNonEmptyStr(data.ownerLabel, 80) &&
+             data.isVariable is bool &&
+             data.expectedAmountCents is int && data.expectedAmountCents >= 0 &&
+             data.isEnabled is bool &&
+             isOptNullableInt(data, 'lastPostedAt') &&
+             data.updatedAtMillis is int &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidAccountTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.txId is string && isValidId(data.txId) &&
+             data.accountId is string && isValidId(data.accountId) &&
+             isOptNullableId(data, 'counterpartyAccountId') &&
+             isOptNullableInt(data, 'creditCardId') &&
+             data.direction in ['DEPOSIT', 'WITHDRAWAL', 'TRANSFER'] &&
+             data.category in [
+               'PAYCHECK', 'DEPOSIT', 'RECURRING_BILL', 'UNPLANNED_EXPENSE',
+               'GOAL_SAVINGS', 'ALLOWANCE', 'INVESTMENT', 'CREDIT_CARD_PAYMENT',
+               'TRANSFER', 'REVERSAL'
+             ] &&
+             data.amountCents is int && data.amountCents > 0 &&
+             data.note is string && data.note.size() <= 400 &&
+             isOptNullableStr(data, 'linkedEntityId', 160) &&
+             data.timestampMillis is int &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidCreatedAt(data) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    // ── User-Scoped Private Collections ─────────────────────────────────
+
+    match /users/{userId} {
+      allow get: if canReadOrDeleteUserDoc(userId, userId);
+      allow list: if canListUserScope(userId);
+
+      allow create: if canCreateUserSubdoc(
+                         userId, userId,
+                         ['userId', 'displayName', 'createdAt', 'updatedAt'],
+                         ['userId', 'displayName', 'email', 'photoUrl', 'accountType', 'ownerAge',
+                          'householdType', 'householdName', 'activeHouseholdId', 'linkedMemberId',
+                          'pendingJoinHouseholdId', 'pendingJoinHouseholdName', 'pendingJoinShortId',
+                          'createdAt', 'updatedAt']
+                       ) && isValidUserAccount(incoming(), userId);
+
+      allow update: if canUpdateUserSubdoc(
+                         userId, userId,
+                         ['displayName', 'email', 'photoUrl', 'accountType', 'ownerAge',
+                          'householdType', 'householdName', 'activeHouseholdId', 'linkedMemberId',
+                          'pendingJoinHouseholdId', 'pendingJoinHouseholdName', 'pendingJoinShortId',
+                          'updatedAt']
+                       ) && isValidUserAccount(incoming(), userId);
+
+      allow delete: if (isOwner(userId) ||
+                        (isAppOwner() && userId != request.auth.uid &&
+                         (resource == null || !('email' in existing()) ||
+                          existing().email.lower() != 'emmanuelsillah19@gmail.com'))) &&
+                       isValidId(userId);
+
+      match /personalFinances/{itemId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, itemId);
+        allow list: if canListUserScope(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().size() <= 30 &&
+                         (!('ownerUid' in incoming()) || incoming().ownerUid == userId) &&
+                         (!('scope' in incoming()) || incoming().scope == 'PERSONAL_PRIVATE');
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().size() <= 30 &&
+                         (!('ownerUid' in incoming()) || incoming().ownerUid == userId) &&
+                         (!('scope' in incoming()) || incoming().scope == 'PERSONAL_PRIVATE') &&
+                         (!('ownerUid' in existing()) || !('ownerUid' in incoming()) || incoming().ownerUid == existing().ownerUid);
+      }
+
+      match /profiles/{profileId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, profileId);
+        allow list: if canListUserScope(userId);
+        allow create: if profileId == 'main' &&
+                         canCreateUserSubdoc(
+                           userId, profileId,
+                           ['userId', 'monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                            'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                            'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                            'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                            'createdAt', 'updatedAt'],
+                           ['userId', 'monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                            'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                            'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                            'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                            'accountType', 'ownerAge', 'parentSupportEnabled', 'parentSupporterName',
+                            'parentMonthlySupport', 'onboardingCompleted', 'householdType', 'householdName',
+                            'partner1IsWorking', 'partner2IsWorking', 'creatorUid', 'creatorEmail',
+                            'defaultHorizonMonths', 'monthlyReviewDay', 'autoSyncBankBalanceOnCheckIn',
+                            'createdAt', 'updatedAt']
+                         ) && isValidFinancialProfile(incoming(), userId);
+        allow update: if profileId == 'main' &&
+                         canUpdateUserSubdoc(
+                           userId, profileId,
+                           ['monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                            'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                            'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                            'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                            'accountType', 'ownerAge', 'parentSupportEnabled', 'parentSupporterName',
+                            'parentMonthlySupport', 'onboardingCompleted', 'householdType', 'householdName',
+                            'partner1IsWorking', 'partner2IsWorking', 'creatorUid', 'creatorEmail',
+                            'defaultHorizonMonths', 'monthlyReviewDay', 'autoSyncBankBalanceOnCheckIn',
+                            'updatedAt']
+                         ) && isValidFinancialProfile(incoming(), userId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, milestoneId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, milestoneId,
+                           ['userId', 'localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'visionImageUri', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidCoupleMilestone(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, milestoneId,
+                           ['localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'visionImageUri', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidCoupleMilestone(incoming(), userId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, expenseId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, expenseId,
+                           ['userId', 'localId', 'title', 'amount', 'category',
+                            'dueDayOfMonth', 'autoPay', 'paidThisMonth', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'amount', 'category', 'dueDayOfMonth',
+                            'autoPay', 'paidThisMonth', 'ownershipScope', 'ownerLabel',
+                            'paymentSourceLabel', 'sourceAccountId', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'createdAt', 'updatedAt']
+                         ) && isValidRecurringExpense(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, expenseId,
+                           ['localId', 'title', 'amount', 'category', 'dueDayOfMonth',
+                            'autoPay', 'paidThisMonth', 'ownershipScope', 'ownerLabel',
+                            'paymentSourceLabel', 'sourceAccountId', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'updatedAt']
+                         ) && isValidRecurringExpense(incoming(), userId);
+      }
+
+      match /creditCards/{cardId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, cardId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, cardId,
+                           ['userId', 'localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'creditLimit',
+                            'last4Digits', 'ownerLabel', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidCreditCard(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, cardId,
+                           ['localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'creditLimit',
+                            'last4Digits', 'ownerLabel', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidCreditCard(incoming(), userId);
+      }
+
+      match /wishlistItems/{itemId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, itemId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, itemId,
+                           ['userId', 'localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'notes',
+                            'createdAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'purchasedDateMillis',
+                            'notes', 'createdAtMillis', 'createdByUid', 'createdByName',
+                            'startDateMillis', 'durationType', 'mainSavingAccount', 'priorityOrder', 'monthlyCapAmount',
+                            'documentUri', 'documentName', 'scope', 'ownerUid',
+                            'createdAt', 'updatedAt']
+                         ) && isValidWishlistItem(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, itemId,
+                           ['localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'purchasedDateMillis',
+                            'notes', 'createdAtMillis', 'createdByUid', 'createdByName',
+                            'startDateMillis', 'durationType', 'mainSavingAccount', 'priorityOrder', 'monthlyCapAmount',
+                            'documentUri', 'documentName', 'scope', 'ownerUid',
+                            'updatedAt']
+                         ) && isValidWishlistItem(incoming(), userId);
+      }
+
+      match /installments/{installmentId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, installmentId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, installmentId,
+                           ['userId', 'localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'paidDateMillis', 'sourceAccountId',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidGoalInstallment(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, installmentId,
+                           ['localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'paidDateMillis', 'sourceAccountId',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidGoalInstallment(incoming(), userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, reminderId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, reminderId,
+                           ['userId', 'localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'targetAccountNotes', 'completedThisMonth', 'enabled', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'linkedMilestoneId', 'targetAccountNotes', 'completedThisMonth', 'enabled',
+                            'lastCompletedMillis', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidScheduledReminder(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, reminderId,
+                           ['localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'linkedMilestoneId', 'targetAccountNotes', 'completedThisMonth', 'enabled',
+                            'lastCompletedMillis', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidScheduledReminder(incoming(), userId);
+      }
+
+      match /checkIns/{checkInId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, checkInId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, checkInId,
+                           ['userId', 'localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'actualRecurringSpending', 'actualOneTimeSpending',
+                            'topSpendingCategoriesSummary', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidMonthlyCheckIn(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, checkInId,
+                           ['localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'actualRecurringSpending', 'actualOneTimeSpending',
+                            'topSpendingCategoriesSummary', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidMonthlyCheckIn(incoming(), userId);
+      }
+
+      match /householdMembers/{memberId} {
+        allow get: if canReadOrDeleteUserDoc(userId, memberId);
+        allow list: if canListUserScope(userId);
+        allow create: if canCreateUserSubdoc(
+                           userId, memberId,
+                           ['userId', 'localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes',
+                            'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidHouseholdMember(incoming(), userId);
+        allow update: if canUpdateUserSubdoc(
+                           userId, memberId,
+                           ['localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes',
+                            'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidHouseholdMember(incoming(), userId);
+        allow delete: if canReadOrDeleteUserDoc(userId, memberId) && isValidId(userId);
+      }
+
+      match /moneyLocations/{locationId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, locationId);
+        allow list: if canListUserScope(userId);
+        allow create: if incoming().locationId == locationId &&
+                         canCreateUserSubdoc(
+                           userId, locationId,
+                           ['userId', 'locationId', 'name', 'type', 'institutionName', 'last4Digits',
+                            'balanceCents', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'locationId', 'name', 'type', 'institutionName', 'last4Digits',
+                            'balanceCents', 'linkedAccountId', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'createdAt', 'updatedAt']
+                         ) && isValidMoneyLocation(incoming(), userId);
+        allow update: if incoming().locationId == existing().locationId &&
+                         canUpdateUserSubdoc(
+                           userId, locationId,
+                           ['name', 'type', 'institutionName', 'last4Digits', 'balanceCents',
+                            'linkedAccountId', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidMoneyLocation(incoming(), userId);
+      }
+
+      match /recurringDeposits/{depositId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, depositId);
+        allow list: if canListUserScope(userId);
+        allow create: if incoming().depositId == depositId &&
+                         canCreateUserSubdoc(
+                           userId, depositId,
+                           ['userId', 'depositId', 'title', 'targetAccountId', 'amountCents',
+                            'frequency', 'nextPayDayOfMonth', 'ownerLabel', 'isVariable',
+                            'expectedAmountCents', 'isEnabled', 'updatedAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'depositId', 'title', 'targetAccountId', 'amountCents',
+                            'frequency', 'nextPayDayOfMonth', 'nextPayDateMillis', 'ownerLabel', 'isVariable',
+                            'expectedAmountCents', 'isEnabled', 'lastPostedAt', 'updatedAtMillis',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidRecurringDeposit(incoming(), userId);
+        allow update: if incoming().depositId == existing().depositId &&
+                         canUpdateUserSubdoc(
+                           userId, depositId,
+                           ['title', 'targetAccountId', 'amountCents', 'frequency', 'nextPayDayOfMonth',
+                            'nextPayDateMillis', 'ownerLabel', 'isVariable', 'expectedAmountCents', 'isEnabled',
+                            'lastPostedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidRecurringDeposit(incoming(), userId);
+      }
+
+      match /accountTransactions/{txId} {
+        allow get, delete: if canReadOrDeleteUserDoc(userId, txId);
+        allow list: if canListUserScope(userId);
+        allow create: if incoming().txId == txId &&
+                         canCreateUserSubdoc(
+                           userId, txId,
+                           ['userId', 'txId', 'accountId', 'direction', 'category',
+                            'amountCents', 'note', 'timestampMillis', 'createdAt'],
+                           ['userId', 'txId', 'accountId', 'counterpartyAccountId', 'creditCardId',
+                            'direction', 'category', 'amountCents', 'note', 'linkedEntityId',
+                            'timestampMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidAccountTransaction(incoming(), userId);
+        allow update: if incoming().txId == existing().txId &&
+                         canUpdateUserSubdoc(
+                           userId, txId,
+                           ['accountId', 'counterpartyAccountId', 'creditCardId', 'direction', 'category',
+                            'amountCents', 'note', 'linkedEntityId', 'timestampMillis',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidAccountTransaction(incoming(), userId);
+      }
+    }
+
+    // ── Shared Household & Family Home Bank Helpers ─────────────────────
+
+    function isHouseholdMember(householdId) {
+      return isSignedIn() && (
+        householdId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/households/$(householdId)) &&
+         request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.memberUids)
+      );
+    }
+
+    function isHouseholdAdmin(householdId) {
+      return isSignedIn() && (
+        householdId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/households/$(householdId)) &&
+         request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.adminUids)
+      );
+    }
+
+    function canListHouseholdSubcol(householdId) {
+      return isHouseholdMember(householdId) || isAppOwner();
+    }
+
+    function canReadHouseholdSubdoc(householdId, docId) {
+      return canListHouseholdSubcol(householdId) && isValidId(docId);
+    }
+
+    function hasAccessRecord(householdId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/households/$(householdId)/accessMembers/$(request.auth.uid));
+    }
+
+    function callerAccess(householdId) {
+      return get(/databases/$(database)/documents/households/$(householdId)/accessMembers/$(request.auth.uid)).data;
+    }
+
+    // Unified flag resolver for household role permissions (defaults open if no custom access doc exists)
+    function callerHasAccessFlag(householdId, flagName) {
+      return isHouseholdAdmin(householdId) || (
+        isHouseholdMember(householdId) && (
+          !hasAccessRecord(householdId) ||
+          callerAccess(householdId)[flagName] == true
+        )
+      );
+    }
+
+    function callerCanEditSharedFinances(householdId) {
+      return isHouseholdAdmin(householdId) || (
+        isHouseholdMember(householdId) && (
+          !hasAccessRecord(householdId) ||
+          callerAccess(householdId).canEditBillsAndExpenses == true ||
+          callerAccess(householdId).canManageAccountsAndDeposits == true ||
+          callerAccess(householdId).canEditGoalsAndCards == true
+        )
+      );
+    }
+
+    function callerCanEditHouseholdProfile(householdId) {
+      return callerHasAccessFlag(householdId, 'canEditHouseholdProfile');
+    }
+
+    function callerCanEditBills(householdId) {
+      return callerHasAccessFlag(householdId, 'canEditBillsAndExpenses');
+    }
+
+    function callerCanManageAccounts(householdId) {
+      return callerHasAccessFlag(householdId, 'canManageAccountsAndDeposits');
+    }
+
+    function callerCanEditGoalsAndCards(householdId) {
+      return callerHasAccessFlag(householdId, 'canEditGoalsAndCards');
+    }
+
+    function callerCanSubmitApprovalRequests(householdId) {
+      return callerHasAccessFlag(householdId, 'canSubmitApprovalRequests');
+    }
+
+    function callerCanApproveRequests(householdId) {
+      return isHouseholdAdmin(householdId) || (
+        isHouseholdMember(householdId) &&
+        hasAccessRecord(householdId) &&
+        callerAccess(householdId).canApproveRequests == true
+      );
+    }
+
+    function callerIsWithdrawalRestricted(householdId) {
+      return !isHouseholdAdmin(householdId) &&
+             hasAccessRecord(householdId) && (
+               callerAccess(householdId).accessRole in ['JUNIOR', 'VIEWER'] ||
+               callerAccess(householdId).requireApprovalForWithdrawals == true
+             );
+    }
+
+    // Strict Creator-or-Admin ownership lock (legacy docs without createdByUid are Admin-only)
+    function canModifyOwnedRecord(householdId, existingData) {
+      return isHouseholdAdmin(householdId) ||
+             isAppOwner() ||
+             (('createdByUid' in existingData) &&
+              existingData.createdByUid is string &&
+              existingData.createdByUid.size() >= 1 &&
+              existingData.createdByUid == request.auth.uid);
+    }
+
+    function preservesCreatorOnUpdate(householdId, existingData, incomingData) {
+      return isValidCreatorMetadata(incomingData) &&
+             (
+               (('createdByUid' in existingData) && existingData.createdByUid is string && existingData.createdByUid.size() >= 1)
+                 ? (('createdByUid' in incomingData) && incomingData.createdByUid == existingData.createdByUid)
+                 : (!('createdByUid' in incomingData) || incomingData.createdByUid == '' || isHouseholdAdmin(householdId) || isAppOwner())
+             );
+    }
+
+    function canCreateHouseholdLedger(docId) {
+      return isValidId(docId) && isValidAuthorUid(incoming()) && hasValidCreateCreator(incoming());
+    }
+
+    function canCreateHouseholdSubdoc(docId, reqKeys, allowedKeys) {
+      return canCreateHouseholdLedger(docId) &&
+             incoming().keys().hasAll(reqKeys) &&
+             incoming().keys().hasOnly(allowedKeys);
+    }
+
+    function canUpdateHouseholdLedger(householdId, docId) {
+      return canModifyOwnedRecord(householdId, existing()) &&
+             preservesCreatorOnUpdate(householdId, existing(), incoming()) &&
+             isValidId(docId) &&
+             isValidAuthorUid(incoming()) &&
+             incoming().createdAt == existing().createdAt;
+    }
+
+    function canUpdateHouseholdSubdoc(householdId, docId, mutableKeys) {
+      return canUpdateHouseholdLedger(householdId, docId) &&
+             incoming().userId == existing().userId &&
+             incoming().diff(existing()).affectedKeys().hasOnly(mutableKeys);
+    }
+
+    function canDeleteHouseholdLedger(householdId, docId, hasPerm) {
+      return (isAppOwner() || (hasPerm && canModifyOwnedRecord(householdId, existing()))) && isValidId(docId);
+    }
+
+    function isRevokedFromHousehold(hid, memberUid) {
+      return exists(/databases/$(database)/documents/households/$(hid)/revokedMembers/$(memberUid));
+    }
+
+    // ── Household & Home Bank Validators ────────────────────────────────
+
+    function isValidHouseholdAccessMember(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             data.memberId is string && isValidId(data.memberId) &&
+             isOptNullableStr(data, 'linkedAuthUid', 128) &&
+             isNonEmptyStr(data.displayName, 100) &&
+             data.email is string && data.email.size() <= 200 &&
+             data.memberCategory in ['OWNER', 'SPOUSE', 'PARENT', 'TEEN', 'CHILD', 'RELATIVE', 'OTHER'] &&
+             data.age is int && data.age >= 0 && data.age <= 120 &&
+             data.isSignedInAccount is bool &&
+             data.isHouseholdCreator is bool &&
+             data.accessRole in ['ADMIN', 'PARTNER', 'TEEN', 'JUNIOR', 'VIEWER'] &&
+             data.hasCustomOverrides is bool &&
+             data.canEditHouseholdProfile is bool &&
+             data.canManageAccountsAndDeposits is bool &&
+             data.canEditBillsAndExpenses is bool &&
+             data.canEditGoalsAndCards is bool &&
+             data.canManageJarsAndAllowances is bool &&
+             data.canApproveRequests is bool &&
+             data.canManageMembersAndPermissions is bool &&
+             data.requireApprovalForWithdrawals is bool &&
+             data.autonomousSpendLimitCents is int && data.autonomousSpendLimitCents >= -1 &&
+             data.lockSaveAndGiveJars is bool &&
+             data.hideHouseholdBankBalances is bool &&
+             data.canSubmitApprovalRequests is bool &&
+             (!('canViewAccountsHub' in data) || data.canViewAccountsHub is bool) &&
+             (!('canViewGoalsHub' in data) || data.canViewGoalsHub is bool) &&
+             (!('canViewPocketMoneyHub' in data) || data.canViewPocketMoneyHub is bool) &&
+             (!('canViewReportsHub' in data) || data.canViewReportsHub is bool) &&
+             (!('canEditOthersEntries' in data) || data.canEditOthersEntries is bool) &&
+             (!('canDeleteItems' in data) || data.canDeleteItems is bool) &&
+             data.updatedAtMillis is int &&
+             isValidMemberUids(data.memberUids) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidGovernanceRules(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             data.reserveTargetMonths is int && data.reserveTargetMonths >= 1 && data.reserveTargetMonths <= 36 &&
+             data.creditUtilizationAlertPercent is int && data.creditUtilizationAlertPercent >= 5 && data.creditUtilizationAlertPercent <= 95 &&
+             data.highTransactionAlertDollars is number && data.highTransactionAlertDollars >= 0 && data.highTransactionAlertDollars <= 10000000 &&
+             data.lowCheckingFloorDollars is number && data.lowCheckingFloorDollars >= 0 && data.lowCheckingFloorDollars <= 10000000 &&
+             data.enableAutoRollover is bool &&
+             data.enableDuplicateDetection is bool &&
+             data.enableStrictBudgetFreezeWarnings is bool &&
+             data.enableAiAdvisorFeature is bool &&
+             data.enableReceiptScanFeature is bool &&
+             data.categoryMonthlyCaps is map && data.categoryMonthlyCaps.size() <= 40 &&
+             data.merchantRules is list && data.merchantRules.size() <= 80 &&
+             data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+             isNonEmptyStr(data.updatedByName, 100) &&
+             data.updatedAtMillis is int && data.updatedAtMillis > 0 &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidGovernanceSecurity(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             data.blockedUsers is list && data.blockedUsers.size() <= 200 &&
+             data.strictDeleteConfirmations is bool &&
+             data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+             isNonEmptyStr(data.updatedByName, 100) &&
+             data.updatedAtMillis is int && data.updatedAtMillis > 0 &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidAdminAuditEntry(data, householdId, entryId) {
+      return data.entryId is string && data.entryId == entryId &&
+             data.householdId is string && data.householdId == householdId &&
+             data.category in [
+               'SECURITY', 'MEMBERS', 'RULES', 'APPROVALS', 'SYSTEM', 'DIAGNOSTICS',
+               'GOVERNANCE', 'DATA_RESET', 'FACTORY_RESET', 'MEMBER_REMOVED',
+               'MERCHANT_RULES', 'DIAGNOSTIC_REPAIR'
+             ] &&
+             isNonEmptyStr(data.title, 140) &&
+             data.detail is string && data.detail.size() <= 500 &&
+             data.actorUid is string && data.actorUid == request.auth.uid &&
+             isNonEmptyStr(data.actorName, 100) &&
+             data.timestampMillis is int && data.timestampMillis > 0 &&
+             hasValidCreatedAt(data);
+    }
+
+    function isValidHouseholdDoc(data) {
+      return (
+               (('ownerUid' in data) && isNonEmptyStr(data.ownerUid, 128)) ||
+               (('createdByUid' in data) && isNonEmptyStr(data.createdByUid, 128))
+             ) &&
+             (!('householdId' in data) || (data.householdId is string && isValidId(data.householdId))) &&
+             (!('shortId' in data) || (data.shortId is string && data.shortId.size() == 6)) &&
+             (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() == 6)) &&
+             (!('lastJoinedInviteCode' in data) || (data.lastJoinedInviteCode is string && data.lastJoinedInviteCode.size() == 6)) &&
+             isNonEmptyStr(data.name, 80) &&
+             isValidMemberUids(data.memberUids) &&
+             data.adminUids is list && data.adminUids.size() >= 1 && data.adminUids.size() <= 10 &&
+             data.adminUids[0] is string &&
+             (!('appBrandName' in data) || isNonEmptyStr(data.appBrandName, 24)) &&
+             (!('appIconPreset' in data) || data.appIconPreset in ['CLASSIC_EMERALD', 'CHAMPAGNE_GOLD', 'OBSIDIAN_VAULT', 'WARM_IVORY', 'HERITAGE_NAVY']) &&
+             isOptStr(data, 'appLogoBase64', 140000) &&
+             ((data.createdAt is timestamp && data.createdAt <= request.time) || (data.createdAt is int && data.createdAt > 0)) &&
+             ((data.updatedAt is timestamp && data.updatedAt <= request.time) || (data.updatedAt is int && data.updatedAt > 0));
+    }
+
+    function isValidHomeBankAccount(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             isNonEmptyStr(data.ownerMemberId, 128) &&
+             isNonEmptyStr(data.name, 80) &&
+             data.accountType in ['TREASURY_BACKING', 'SPEND_JAR', 'SAVE_JAR', 'GIVE_JAR', 'SHARED_GOAL', 'LOAN_ACCOUNT'] &&
+             data.balanceCents is int && (data.accountType == 'LOAN_ACCOUNT' || data.balanceCents >= 0) &&
+             data.pendingHoldCents is int && data.pendingHoldCents >= 0 &&
+             isValidNumber(data.interestRateMonthly) && data.interestRateMonthly >= 0 && data.interestRateMonthly <= 1 &&
+             data.isLocked is bool &&
+             data.updatedAtMillis is int &&
+             isValidMemberUids(data.memberUids) &&
+             isOptScopeFields(data) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidHomeBankTransferRequest(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             data.type in ['INTERNAL_TRANSFER', 'WITHDRAWAL', 'DEPOSIT_REQUEST', 'PURCHASE_APPROVAL'] &&
+             data.fromAccountId is string && isValidId(data.fromAccountId) &&
+             isOptNullableId(data, 'toAccountId') &&
+             isNonEmptyStr(data.initiatorMemberId, 128) &&
+             data.targetMemberIds is list && data.targetMemberIds.size() <= 20 &&
+             (data.targetMemberIds.size() == 0 || data.targetMemberIds[0] is string) &&
+             data.amountCents is int && data.amountCents > 0 &&
+             data.payoutMethod in ['BANK_TRANSFER', 'CASH'] &&
+             data.note is string && data.note.size() <= 400 &&
+             data.status in ['PENDING_REAL_ACTION', 'MARKED_PAID', 'SETTLED', 'DECLINED', 'CANCELLED'] &&
+             data.createdAtMillis is int &&
+             isOptNullableInt(data, 'settledAt') &&
+             isOptNullableStr(data, 'settledByMemberId', 128) &&
+             isValidMemberUids(data.memberUids) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidHomeBankTransaction(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             isOptNullableId(data, 'requestId') &&
+             data.accountId is string && isValidId(data.accountId) &&
+             isOptNullableId(data, 'counterpartyAccountId') &&
+             data.amountCents is int && data.amountCents > 0 &&
+             data.direction in ['DEBIT', 'CREDIT'] &&
+             data.category in ['ALLOWANCE', 'CHORE', 'TRANSFER', 'WITHDRAWAL', 'INTEREST', 'LOAN_REPAYMENT'] &&
+             data.note is string && data.note.size() <= 400 &&
+             data.timestampMillis is int &&
+             isOptNullableStr(data, 'approvedByMemberId', 128) &&
+             isValidMemberUids(data.memberUids) &&
+             hasValidCreatedAt(data);
+    }
+
+    function isValidHomeBankRule(data, householdId) {
+      return data.householdId is string && data.householdId == householdId &&
+             isOptNullableStr(data, 'memberId', 128) &&
+             data.allowanceAmountCents is int && data.allowanceAmountCents >= 0 &&
+             data.allowanceFrequency in ['WEEKLY', 'BIWEEKLY', 'MONTHLY'] &&
+             data.allowanceDayOfMonth is int && data.allowanceDayOfMonth >= 1 && data.allowanceDayOfMonth <= 31 &&
+             data.spendSplitPercent is int && data.spendSplitPercent >= 0 && data.spendSplitPercent <= 100 &&
+             data.saveSplitPercent is int && data.saveSplitPercent >= 0 && data.saveSplitPercent <= 100 &&
+             data.giveSplitPercent is int && data.giveSplitPercent >= 0 && data.giveSplitPercent <= 100 &&
+             isValidNumber(data.saveInterestRateMonthly) && data.saveInterestRateMonthly >= 0 && data.saveInterestRateMonthly <= 1 &&
+             data.saveInterestBalanceCapCents is int && data.saveInterestBalanceCapCents >= 0 &&
+             data.adultAutonomousSpendLimitCents is int && data.adultAutonomousSpendLimitCents >= 0 &&
+             data.isEnabled is bool &&
+             isOptNullableInt(data, 'lastAllowanceRunAt') &&
+             isOptNullableInt(data, 'lastInterestRunAt') &&
+             data.updatedAtMillis is int &&
+             isValidMemberUids(data.memberUids) &&
+             isValidCreatorMetadata(data) &&
+             hasValidTimestamps(data);
+    }
+
+    function isValidDeviceToken(data, householdId) {
+      return isNonEmptyStr(data.token, 512) &&
+             isNonEmptyStr(data.registeredUserId, 128) &&
+             isNonEmptyStr(data.memberId, 128) &&
+             data.householdId is string && data.householdId == householdId &&
+             isNonEmptyStr(data.platform, 24) &&
+             data.updatedAtMillis is int &&
+             isValidMemberUids(data.memberUids) &&
+             hasValidTimestamps(data);
+    }
+
+    // ── Household Invite & Membership Transition Helpers ────────────────
+
+    function isValidPendingInviteCode(householdId, code) {
+      let invitePath = /databases/$(database)/documents/householdInvites/$(code);
+      let invite = exists(invitePath) ? get(invitePath).data : null;
+      return code is string &&
+             code.size() == 6 &&
+             invite != null &&
+             invite.householdId == householdId &&
+             invite.status == 'PENDING' &&
+             (!('invitedEmail' in invite) ||
+              invite.invitedEmail == '' ||
+              (request.auth.token.email is string &&
+               invite.invitedEmail == request.auth.token.email.lower()));
+    }
+
+    function inviteGrantsAdmin(code) {
+      let invitePath = /databases/$(database)/documents/householdInvites/$(code);
+      return code is string &&
+             code.size() == 6 &&
+             exists(invitePath) &&
+             get(invitePath).data.assignedRole == 'ADMIN';
+    }
+
+    function hasValidPendingInvite(householdId) {
+      let old = resource.data;
+      return ('inviteCode' in old) && isValidPendingInviteCode(householdId, old.inviteCode);
+    }
+
+    function resolveJoinInviteCode(inc, old) {
+      return ('lastJoinedInviteCode' in inc && inc.lastJoinedInviteCode is string && inc.lastJoinedInviteCode.size() == 6)
+        ? inc.lastJoinedInviteCode
+        : (('inviteCode' in old) ? old.inviteCode : '');
+    }
+
+    function canAdminUpdateHousehold(inc, old, affected) {
+      let isCreatorOrAdmin = (('ownerUid' in old) && old.ownerUid == request.auth.uid) ||
+                             (('createdByUid' in old) && old.createdByUid == request.auth.uid) ||
+                             (request.auth.uid in old.adminUids);
+      return isCreatorOrAdmin &&
+             affected.hasOnly([
+               'name', 'shortId', 'inviteCode', 'lastJoinedInviteCode', 'memberUids', 'adminUids',
+               'appBrandName', 'appIconPreset', 'appLogoBase64', 'updatedAt'
+             ]);
+    }
+
+    function canJoinHouseholdWithInvite(householdId, inc, old, affected) {
+      let joinCode = resolveJoinInviteCode(inc, old);
+      return affected.hasOnly(['memberUids', 'adminUids', 'lastJoinedInviteCode', 'updatedAt']) &&
+             request.auth.uid in inc.memberUids &&
+             inc.memberUids.hasAll(old.memberUids) &&
+             inc.memberUids.size() <= old.memberUids.size() + 1 &&
+             inc.adminUids.hasAll(old.adminUids) &&
+             isValidPendingInviteCode(householdId, joinCode) &&
+             (
+               inc.adminUids == old.adminUids ||
+               (inviteGrantsAdmin(joinCode) &&
+                request.auth.uid in inc.adminUids &&
+                inc.adminUids.size() <= old.adminUids.size() + 1)
+             );
+    }
+
+    function canMemberLeaveHousehold(inc, old, affected) {
+      return affected.hasOnly(['memberUids', 'adminUids', 'updatedAt']) &&
+             request.auth.uid in old.memberUids &&
+             !(('ownerUid' in old) && old.ownerUid == request.auth.uid) &&
+             !(('createdByUid' in old) && old.createdByUid == request.auth.uid) &&
+             !(request.auth.uid in inc.memberUids) &&
+             !(request.auth.uid in inc.adminUids) &&
+             old.memberUids.hasAll(inc.memberUids) &&
+             old.adminUids.hasAll(inc.adminUids) &&
+             inc.memberUids.size() >= 1 &&
+             inc.adminUids.size() >= 1;
+    }
+
+    function canCreatorTransferAndLeave(inc, old, affected) {
+      let isCreator = (('ownerUid' in old) && old.ownerUid == request.auth.uid) ||
+                      (('createdByUid' in old) && old.createdByUid == request.auth.uid);
+      return isCreator &&
+             affected.hasOnly(['ownerUid', 'createdByUid', 'memberUids', 'adminUids', 'updatedAt']) &&
+             !(request.auth.uid in inc.memberUids) &&
+             !(request.auth.uid in inc.adminUids) &&
+             old.memberUids.hasAll(inc.memberUids) &&
+             inc.memberUids.size() >= 1 &&
+             inc.adminUids.size() >= 1 &&
+             inc.memberUids.hasAll(inc.adminUids) &&
+             ('ownerUid' in inc) &&
+             inc.ownerUid in inc.memberUids &&
+             inc.ownerUid in inc.adminUids &&
+             (!('createdByUid' in inc) || inc.createdByUid == inc.ownerUid);
+    }
+
+    function canAppOwnerPruneMember(inc, old, affected) {
+      return isAppOwner() &&
+             affected.hasOnly(['ownerUid', 'createdByUid', 'memberUids', 'adminUids', 'updatedAt']) &&
+             old.memberUids.hasAll(inc.memberUids) &&
+             old.memberUids.size() > inc.memberUids.size() &&
+             inc.memberUids.size() >= 1 &&
+             inc.adminUids.size() >= 1 &&
+             inc.memberUids.hasAll(inc.adminUids) &&
+             (!('ownerUid' in inc) || (inc.ownerUid in inc.memberUids && inc.ownerUid in inc.adminUids)) &&
+             (!('createdByUid' in inc) || (inc.createdByUid in inc.memberUids && inc.createdByUid in inc.adminUids));
+    }
+
+    function canUpdateHouseholdDoc(householdId) {
+      let inc = request.resource.data;
+      let old = resource.data;
+      let affected = inc.diff(old).affectedKeys();
+      return isSignedIn() &&
+             isValidId(householdId) &&
+             isValidHouseholdDoc(inc) &&
+             inc.createdAt == old.createdAt &&
+             (
+               canAdminUpdateHousehold(inc, old, affected) ||
+               canJoinHouseholdWithInvite(householdId, inc, old, affected) ||
+               canMemberLeaveHousehold(inc, old, affected) ||
+               canCreatorTransferAndLeave(inc, old, affected) ||
+               canAppOwnerPruneMember(inc, old, affected)
+             );
+    }
+
+    // ── Household Invites & Directory ───────────────────────────────────
+
+    match /householdInvites/{code} {
+      allow get: if isSignedIn() && code.size() == 6;
+
+      allow list: if isSignedIn() && (
+                       isAppOwner() ||
+                       existing().createdByUid == request.auth.uid ||
+                       (existing().invitedEmail is string &&
+                        existing().invitedEmail.size() > 0 &&
+                        request.auth.token.email is string &&
+                        existing().invitedEmail == request.auth.token.email.lower())
+                     );
+
+      allow create: if isSignedIn() &&
+                       code.size() == 6 &&
+                       incoming().code == code &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().householdId is string &&
+                       isValidId(incoming().householdId) &&
+                       isHouseholdAdmin(incoming().householdId) &&
+                       incoming().status in ['PENDING', 'ACCEPTED', 'REVOKED'] &&
+                       incoming().assignedRole in ['ADMIN', 'PARTNER', 'TEEN', 'JUNIOR', 'VIEWER'] &&
+                       isOptStr(incoming(), 'householdName', 80) &&
+                       isOptStr(incoming(), 'createdByName', 100) &&
+                       isOptStr(incoming(), 'invitedEmail', 200) &&
+                       isOptStr(incoming(), 'invitedName', 100) &&
+                       isOptInt(incoming(), 'expiresAt') &&
+                       isOptInt(incoming(), 'createdAt');
+
+      allow update: if isSignedIn() &&
+                       code.size() == 6 &&
+                       incoming().code == existing().code &&
+                       incoming().householdId == existing().householdId &&
+                       (
+                         (
+                           isHouseholdAdmin(existing().householdId) &&
+                           incoming().status in ['PENDING', 'ACCEPTED', 'REVOKED']
+                         ) ||
+                         (
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'ACCEPTED' &&
+                           incoming().acceptedByUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'acceptedAt']) &&
+                           (!('invitedEmail' in existing()) || existing().invitedEmail == '' ||
+                            (request.auth.token.email is string && existing().invitedEmail == request.auth.token.email.lower()))
+                         )
+                       );
+
+      allow delete: if isSignedIn() && code.size() == 6 &&
+                       (isAppOwner() || isHouseholdAdmin(existing().householdId));
+    }
+
+    match /householdDirectory/{shortId} {
+      allow get: if isSignedIn() && shortId.size() == 6;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       shortId.size() == 6 &&
+                       incoming().keys().hasAll([
+                         'shortId', 'householdId', 'householdName', 'ownerName', 'createdByUid', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'shortId', 'householdId', 'householdName', 'ownerName', 'createdByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().shortId == shortId &&
+                       incoming().householdId is string && isValidId(incoming().householdId) &&
+                       isNonEmptyStr(incoming().householdName, 80) &&
+                       incoming().ownerName is string && incoming().ownerName.size() <= 100 &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().createdAt is int && incoming().createdAt > 0 &&
+                       isHouseholdAdmin(incoming().householdId);
+
+      allow update: if isSignedIn() &&
+                       shortId.size() == 6 &&
+                       isHouseholdAdmin(existing().householdId) &&
+                       incoming().shortId == existing().shortId &&
+                       incoming().householdId == existing().householdId &&
+                       isNonEmptyStr(incoming().householdName, 80) &&
+                       incoming().ownerName is string && incoming().ownerName.size() <= 100 &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['householdName', 'ownerName', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       shortId.size() == 6 &&
+                       (isAppOwner() || existing().createdByUid == request.auth.uid || isHouseholdAdmin(existing().householdId));
+    }
+
+    // ── Shared Households & Subcollections ──────────────────────────────
+
+    match /households/{householdId} {
+      allow get: if isSignedIn() && isValidId(householdId) &&
+                    (isAppOwner() ||
+                     householdId == request.auth.uid ||
+                     (resource != null && request.auth.uid in existing().memberUids) ||
+                     (resource != null && hasValidPendingInvite(householdId)));
+      allow list: if isSignedIn() && (isAppOwner() || request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(householdId) &&
+                       ((('ownerUid' in incoming()) && incoming().ownerUid == request.auth.uid) ||
+                        (('createdByUid' in incoming()) && incoming().createdByUid == request.auth.uid)) &&
+                       request.auth.uid in incoming().memberUids &&
+                       request.auth.uid in incoming().adminUids &&
+                       incoming().keys().hasAll(['name', 'memberUids', 'adminUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'householdId', 'ownerUid', 'createdByUid', 'name', 'shortId', 'inviteCode',
+                         'lastJoinedInviteCode', 'memberUids', 'adminUids',
+                         'appBrandName', 'appIconPreset', 'appLogoBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidHouseholdDoc(incoming());
+
+      allow update: if canUpdateHouseholdDoc(householdId);
+
+      allow delete: if isSignedIn() && isValidId(householdId) &&
+                       (isAppOwner() ||
+                        (('ownerUid' in existing()) && existing().ownerUid == request.auth.uid) ||
+                        (('createdByUid' in existing()) && existing().createdByUid == request.auth.uid));
+
+      match /sharedFinances/{itemId} {
+        allow get: if canReadHouseholdSubdoc(householdId, itemId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditSharedFinances(householdId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().size() <= 30 &&
+                         (!('scope' in incoming()) || incoming().scope == 'FAMILY_SHARED') &&
+                         isOptStr(incoming(), 'ownerUid', 128);
+        allow update: if callerCanEditSharedFinances(householdId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().size() <= 30 &&
+                         (!('scope' in incoming()) || incoming().scope == 'FAMILY_SHARED') &&
+                         isOptStr(incoming(), 'ownerUid', 128);
+        allow delete: if (callerCanEditSharedFinances(householdId) || isAppOwner()) && isValidId(itemId);
+      }
+
+      // ── Shared Household Core Financial Ledgers ──
+
+      match /profiles/{profileId} {
+        allow get: if canReadHouseholdSubdoc(householdId, profileId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditHouseholdProfile(householdId) &&
+                         profileId == 'main' &&
+                         isValidAuthorUid(incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                           'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                           'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                           'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                           'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                           'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                           'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                           'accountType', 'ownerAge', 'parentSupportEnabled', 'parentSupporterName',
+                           'parentMonthlySupport', 'onboardingCompleted', 'householdType', 'householdName',
+                           'partner1IsWorking', 'partner2IsWorking', 'creatorUid', 'creatorEmail',
+                           'defaultHorizonMonths', 'monthlyReviewDay', 'autoSyncBankBalanceOnCheckIn',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFinancialProfile(incoming(), incoming().userId);
+        allow update: if callerCanEditHouseholdProfile(householdId) &&
+                         profileId == 'main' &&
+                         isValidAuthorUid(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'monthlySalary', 'existingSavings', 'targetEmergencyMonths',
+                           'unplannedBufferPercent', 'discretionaryBudgetCap', 'currencySymbol',
+                           'partner1Name', 'partner1IsVariable', 'partner1MinIncome', 'partner1ExpectedIncome',
+                           'partner2Name', 'partner2IsVariable', 'partner2MinIncome', 'partner2ExpectedIncome',
+                           'accountType', 'ownerAge', 'parentSupportEnabled', 'parentSupporterName',
+                           'parentMonthlySupport', 'onboardingCompleted', 'householdType', 'householdName',
+                           'partner1IsWorking', 'partner2IsWorking', 'creatorUid', 'creatorEmail',
+                           'defaultHorizonMonths', 'monthlyReviewDay', 'autoSyncBankBalanceOnCheckIn',
+                           'updatedAt'
+                         ]) &&
+                         isValidFinancialProfile(incoming(), incoming().userId);
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(profileId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow get: if canReadHouseholdSubdoc(householdId, milestoneId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditGoalsAndCards(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           milestoneId,
+                           ['userId', 'localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'visionImageUri', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidCoupleMilestone(incoming(), incoming().userId);
+        allow update: if callerCanEditGoalsAndCards(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, milestoneId,
+                           ['localId', 'title', 'milestoneType', 'targetAmount', 'savedAmount',
+                            'monthlyContribution', 'annualReturnPercent', 'targetDateMillis', 'priority',
+                            'notes', 'visionImageUri', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidCoupleMilestone(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, milestoneId, callerCanEditGoalsAndCards(householdId));
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if canReadHouseholdSubdoc(householdId, expenseId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditBills(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           expenseId,
+                           ['userId', 'localId', 'title', 'amount', 'category',
+                            'dueDayOfMonth', 'autoPay', 'paidThisMonth', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'amount', 'category', 'dueDayOfMonth',
+                            'autoPay', 'paidThisMonth', 'ownershipScope', 'ownerLabel',
+                            'paymentSourceLabel', 'sourceAccountId', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'createdAt', 'updatedAt']
+                         ) && isValidRecurringExpense(incoming(), incoming().userId);
+        allow update: if callerCanEditBills(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, expenseId,
+                           ['localId', 'title', 'amount', 'category', 'dueDayOfMonth',
+                            'autoPay', 'paidThisMonth', 'ownershipScope', 'ownerLabel',
+                            'paymentSourceLabel', 'sourceAccountId', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'updatedAt']
+                         ) && isValidRecurringExpense(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, expenseId, callerCanEditBills(householdId));
+      }
+
+      match /creditCards/{cardId} {
+        allow get: if canReadHouseholdSubdoc(householdId, cardId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditGoalsAndCards(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           cardId,
+                           ['userId', 'localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'creditLimit',
+                            'last4Digits', 'ownerLabel', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidCreditCard(incoming(), incoming().userId);
+        allow update: if callerCanEditGoalsAndCards(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, cardId,
+                           ['localId', 'cardName', 'currentBalance', 'minimumPayment',
+                            'plannedMonthlyPayment', 'aprPercent', 'dueDayOfMonth', 'creditLimit',
+                            'last4Digits', 'ownerLabel', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidCreditCard(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, cardId, callerCanEditGoalsAndCards(householdId));
+      }
+
+      match /wishlistItems/{itemId} {
+        allow get: if canReadHouseholdSubdoc(householdId, itemId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditGoalsAndCards(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           itemId,
+                           ['userId', 'localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'notes',
+                            'createdAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'purchasedDateMillis',
+                            'notes', 'createdAtMillis', 'createdByUid', 'createdByName',
+                            'startDateMillis', 'durationType', 'mainSavingAccount', 'priorityOrder', 'monthlyCapAmount',
+                            'documentUri', 'documentName', 'scope', 'ownerUid',
+                            'createdAt', 'updatedAt']
+                         ) && isValidWishlistItem(incoming(), incoming().userId);
+        allow update: if callerCanEditGoalsAndCards(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, itemId,
+                           ['localId', 'title', 'price', 'linkUrl', 'photoUri', 'priority',
+                            'targetDateMillis', 'category', 'savingsGoal', 'purchased', 'purchasedDateMillis',
+                            'notes', 'createdAtMillis', 'createdByUid', 'createdByName',
+                            'startDateMillis', 'durationType', 'mainSavingAccount', 'priorityOrder', 'monthlyCapAmount',
+                            'documentUri', 'documentName', 'scope', 'ownerUid',
+                            'updatedAt']
+                         ) && isValidWishlistItem(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, itemId, callerCanEditGoalsAndCards(householdId));
+      }
+
+      match /installments/{installmentId} {
+        allow get: if canReadHouseholdSubdoc(householdId, installmentId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditGoalsAndCards(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           installmentId,
+                           ['userId', 'localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'paidDateMillis', 'sourceAccountId',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidGoalInstallment(incoming(), incoming().userId);
+        allow update: if callerCanEditGoalsAndCards(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, installmentId,
+                           ['localId', 'wishlistItemId', 'monthIndex', 'monthLabel',
+                            'installmentAmount', 'paid', 'paidDateMillis', 'sourceAccountId',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidGoalInstallment(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, installmentId, callerCanEditGoalsAndCards(householdId));
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if canReadHouseholdSubdoc(householdId, reminderId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditBills(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           reminderId,
+                           ['userId', 'localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'targetAccountNotes', 'completedThisMonth', 'enabled', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'linkedMilestoneId', 'targetAccountNotes', 'completedThisMonth', 'enabled',
+                            'lastCompletedMillis', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidScheduledReminder(incoming(), incoming().userId);
+        allow update: if callerCanEditBills(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, reminderId,
+                           ['localId', 'title', 'reminderType', 'amount', 'dayOfMonth',
+                            'linkedMilestoneId', 'targetAccountNotes', 'completedThisMonth', 'enabled',
+                            'lastCompletedMillis', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidScheduledReminder(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, reminderId, callerCanEditBills(householdId));
+      }
+
+      match /checkIns/{checkInId} {
+        allow get: if canReadHouseholdSubdoc(householdId, checkInId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditBills(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           checkInId,
+                           ['userId', 'localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'actualRecurringSpending', 'actualOneTimeSpending',
+                            'topSpendingCategoriesSummary', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidMonthlyCheckIn(incoming(), incoming().userId);
+        allow update: if callerCanEditBills(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, checkInId,
+                           ['localId', 'monthYearLabel', 'timestampMillis',
+                            'plannedCombinedIncome', 'actualPartner1Income', 'actualPartner2Income',
+                            'actualCombinedIncome', 'incomeWasConsistent', 'plannedSavingsBalance',
+                            'actualVerifiedBankBalance', 'balanceVariance', 'linkedTransferAmount',
+                            'reviewNotes', 'actualRecurringSpending', 'actualOneTimeSpending',
+                            'topSpendingCategoriesSummary', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidMonthlyCheckIn(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, checkInId, callerCanEditBills(householdId));
+      }
+
+      match /householdMembers/{memberId} {
+        allow get: if canReadHouseholdSubdoc(householdId, memberId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanEditHouseholdProfile(householdId) &&
+                         canCreateHouseholdSubdoc(
+                           memberId,
+                           ['userId', 'localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes', 'createdAt', 'updatedAt'],
+                           ['userId', 'localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes',
+                            'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidHouseholdMember(incoming(), incoming().userId);
+        allow update: if callerCanEditHouseholdProfile(householdId) &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, memberId,
+                           ['localId', 'name', 'role', 'age', 'working',
+                            'monthlyIncome', 'monthlyAllowance', 'notes',
+                            'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidHouseholdMember(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, memberId, callerCanEditHouseholdProfile(householdId));
+      }
+
+      match /moneyLocations/{locationId} {
+        allow get: if canReadHouseholdSubdoc(householdId, locationId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanManageAccounts(householdId) &&
+                         incoming().locationId == locationId &&
+                         canCreateHouseholdSubdoc(
+                           locationId,
+                           ['userId', 'locationId', 'name', 'type', 'institutionName', 'last4Digits',
+                            'balanceCents', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'locationId', 'name', 'type', 'institutionName', 'last4Digits',
+                            'balanceCents', 'linkedAccountId', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName',
+                            'createdAt', 'updatedAt']
+                         ) && isValidMoneyLocation(incoming(), incoming().userId);
+        allow update: if callerCanManageAccounts(householdId) &&
+                         incoming().locationId == existing().locationId &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, locationId,
+                           ['name', 'type', 'institutionName', 'last4Digits', 'balanceCents',
+                            'linkedAccountId', 'annualYieldPercent', 'storageLocationNote',
+                            'ownerMemberId', 'ownerLabel', 'countsTowardHomeBankBacking',
+                            'lastVerifiedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidMoneyLocation(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, locationId, callerCanManageAccounts(householdId));
+      }
+
+      match /recurringDeposits/{depositId} {
+        allow get: if canReadHouseholdSubdoc(householdId, depositId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanManageAccounts(householdId) &&
+                         incoming().depositId == depositId &&
+                         canCreateHouseholdSubdoc(
+                           depositId,
+                           ['userId', 'depositId', 'title', 'targetAccountId', 'amountCents',
+                            'frequency', 'nextPayDayOfMonth', 'ownerLabel', 'isVariable',
+                            'expectedAmountCents', 'isEnabled', 'updatedAtMillis', 'createdAt', 'updatedAt'],
+                           ['userId', 'depositId', 'title', 'targetAccountId', 'amountCents',
+                            'frequency', 'nextPayDayOfMonth', 'nextPayDateMillis', 'ownerLabel', 'isVariable',
+                            'expectedAmountCents', 'isEnabled', 'lastPostedAt', 'updatedAtMillis',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidRecurringDeposit(incoming(), incoming().userId);
+        allow update: if callerCanManageAccounts(householdId) &&
+                         incoming().depositId == existing().depositId &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, depositId,
+                           ['title', 'targetAccountId', 'amountCents', 'frequency', 'nextPayDayOfMonth',
+                            'nextPayDateMillis', 'ownerLabel', 'isVariable', 'expectedAmountCents', 'isEnabled',
+                            'lastPostedAt', 'updatedAtMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidRecurringDeposit(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, depositId, callerCanManageAccounts(householdId));
+      }
+
+      match /accountTransactions/{txId} {
+        allow get: if canReadHouseholdSubdoc(householdId, txId);
+        allow list: if canListHouseholdSubcol(householdId);
+        allow create: if callerCanManageAccounts(householdId) &&
+                         incoming().txId == txId &&
+                         canCreateHouseholdSubdoc(
+                           txId,
+                           ['userId', 'txId', 'accountId', 'direction', 'category',
+                            'amountCents', 'note', 'timestampMillis', 'createdAt'],
+                           ['userId', 'txId', 'accountId', 'counterpartyAccountId', 'creditCardId',
+                            'direction', 'category', 'amountCents', 'note', 'linkedEntityId',
+                            'timestampMillis', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt']
+                         ) && isValidAccountTransaction(incoming(), incoming().userId);
+        allow update: if callerCanManageAccounts(householdId) &&
+                         incoming().txId == existing().txId &&
+                         canUpdateHouseholdSubdoc(
+                           householdId, txId,
+                           ['accountId', 'counterpartyAccountId', 'creditCardId', 'direction', 'category',
+                            'amountCents', 'note', 'linkedEntityId', 'timestampMillis',
+                            'scope', 'ownerUid', 'createdByUid', 'createdByName', 'updatedAt']
+                         ) && isValidAccountTransaction(incoming(), incoming().userId);
+        allow delete: if canDeleteHouseholdLedger(householdId, txId, callerCanManageAccounts(householdId));
+      }
+
+      // ── Access Control, Family Home Bank & Coordination Subcollections ──
+
+      match /accessMembers/{memberId} {
+        allow get: if canReadHouseholdSubdoc(householdId, memberId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         incoming().memberId == memberId &&
+                         incoming().keys().hasAll([
+                           'householdId', 'memberId', 'displayName', 'email', 'memberCategory',
+                           'age', 'isSignedInAccount', 'isHouseholdCreator', 'accessRole',
+                           'hasCustomOverrides', 'canEditHouseholdProfile',
+                           'canManageAccountsAndDeposits', 'canEditBillsAndExpenses',
+                           'canEditGoalsAndCards', 'canManageJarsAndAllowances',
+                           'canApproveRequests', 'canManageMembersAndPermissions',
+                           'requireApprovalForWithdrawals', 'autonomousSpendLimitCents',
+                           'lockSaveAndGiveJars', 'hideHouseholdBankBalances',
+                           'canSubmitApprovalRequests', 'updatedAtMillis', 'memberUids',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'memberId', 'linkedAuthUid', 'displayName', 'email',
+                           'memberCategory', 'age', 'isSignedInAccount', 'isHouseholdCreator',
+                           'accessRole', 'hasCustomOverrides', 'canEditHouseholdProfile',
+                           'canManageAccountsAndDeposits', 'canEditBillsAndExpenses',
+                           'canEditGoalsAndCards', 'canManageJarsAndAllowances',
+                           'canApproveRequests', 'canManageMembersAndPermissions',
+                           'requireApprovalForWithdrawals', 'autonomousSpendLimitCents',
+                           'lockSaveAndGiveJars', 'hideHouseholdBankBalances',
+                           'canSubmitApprovalRequests', 'canViewAccountsHub', 'canViewGoalsHub',
+                           'canViewPocketMoneyHub', 'canViewReportsHub', 'canEditOthersEntries',
+                           'canDeleteItems', 'updatedAtMillis', 'memberUids',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidHouseholdAccessMember(incoming(), householdId) &&
+                         (
+                           isHouseholdAdmin(householdId) ||
+                           (
+                             isHouseholdMember(householdId) &&
+                             memberId == request.auth.uid &&
+                             incoming().linkedAuthUid == request.auth.uid &&
+                             incoming().isHouseholdCreator == false &&
+                             incoming().accessRole != 'ADMIN' &&
+                             incoming().canManageMembersAndPermissions == false
+                           )
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         isValidHouseholdAccessMember(incoming(), householdId) &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().isHouseholdCreator == existing().isHouseholdCreator &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'linkedAuthUid', 'displayName', 'email', 'memberCategory', 'age',
+                           'isSignedInAccount', 'accessRole', 'hasCustomOverrides',
+                           'canEditHouseholdProfile', 'canManageAccountsAndDeposits',
+                           'canEditBillsAndExpenses', 'canEditGoalsAndCards',
+                           'canManageJarsAndAllowances', 'canApproveRequests',
+                           'canManageMembersAndPermissions', 'requireApprovalForWithdrawals',
+                           'autonomousSpendLimitCents', 'lockSaveAndGiveJars',
+                           'hideHouseholdBankBalances', 'canSubmitApprovalRequests',
+                           'canViewAccountsHub', 'canViewGoalsHub', 'canViewPocketMoneyHub',
+                           'canViewReportsHub', 'canEditOthersEntries', 'canDeleteItems',
+                           'updatedAtMillis', 'memberUids', 'updatedAt'
+                         ]) &&
+                         (
+                           (
+                             isHouseholdAdmin(householdId) &&
+                             (!existing().isHouseholdCreator || (
+                               incoming().accessRole == 'ADMIN' &&
+                               incoming().canManageMembersAndPermissions == true
+                             ))
+                           ) ||
+                           (
+                             isHouseholdMember(householdId) &&
+                             memberId == request.auth.uid &&
+                             incoming().linkedAuthUid == request.auth.uid &&
+                             existing().isHouseholdCreator == false &&
+                             incoming().isHouseholdCreator == false &&
+                             incoming().accessRole != 'ADMIN' &&
+                             incoming().accessRole == existing().accessRole &&
+                             incoming().hasCustomOverrides == existing().hasCustomOverrides &&
+                             incoming().canManageMembersAndPermissions == false &&
+                             incoming().canEditHouseholdProfile == existing().canEditHouseholdProfile &&
+                             incoming().canManageAccountsAndDeposits == existing().canManageAccountsAndDeposits &&
+                             incoming().canEditBillsAndExpenses == existing().canEditBillsAndExpenses &&
+                             incoming().canEditGoalsAndCards == existing().canEditGoalsAndCards &&
+                             incoming().canManageJarsAndAllowances == existing().canManageJarsAndAllowances &&
+                             incoming().canApproveRequests == existing().canApproveRequests &&
+                             incoming().requireApprovalForWithdrawals == existing().requireApprovalForWithdrawals &&
+                             incoming().autonomousSpendLimitCents == existing().autonomousSpendLimitCents &&
+                             incoming().lockSaveAndGiveJars == existing().lockSaveAndGiveJars &&
+                             incoming().hideHouseholdBankBalances == existing().hideHouseholdBankBalances &&
+                             incoming().canSubmitApprovalRequests == existing().canSubmitApprovalRequests &&
+                             !incoming().diff(existing()).affectedKeys().hasAny([
+                               'canViewAccountsHub', 'canViewGoalsHub', 'canViewPocketMoneyHub',
+                               'canViewReportsHub', 'canEditOthersEntries', 'canDeleteItems'
+                             ])
+                           )
+                         );
+
+        allow delete: if isValidId(memberId) && (
+                         isAppOwner() ||
+                         (isHouseholdAdmin(householdId) &&
+                          (existing().isHouseholdCreator != true ||
+                           (request.auth.uid == memberId &&
+                            exists(/databases/$(database)/documents/households/$(householdId)) &&
+                            get(/databases/$(database)/documents/households/$(householdId)).data.memberUids.size() <= 1))) ||
+                         (isHouseholdMember(householdId) &&
+                          request.auth.uid == memberId &&
+                          existing().isHouseholdCreator != true)
+                       );
+      }
+
+      match /homeBankAccounts/{accountId} {
+        allow get: if canReadHouseholdSubdoc(householdId, accountId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isHouseholdAdmin(householdId) &&
+                         isValidId(accountId) &&
+                         incoming().keys().hasAll([
+                           'householdId', 'ownerMemberId', 'name', 'accountType', 'balanceCents',
+                           'pendingHoldCents', 'interestRateMonthly', 'isLocked', 'updatedAtMillis',
+                           'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'ownerMemberId', 'name', 'accountType', 'balanceCents',
+                           'pendingHoldCents', 'interestRateMonthly', 'isLocked', 'updatedAtMillis',
+                           'memberUids', 'scope', 'ownerUid', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         hasValidCreateCreator(incoming()) &&
+                         isValidHomeBankAccount(incoming(), householdId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(accountId) &&
+                         isValidHomeBankAccount(incoming(), householdId) &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().ownerMemberId == existing().ownerMemberId &&
+                         incoming().accountType == existing().accountType &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isHouseholdAdmin(householdId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'name', 'balanceCents', 'pendingHoldCents', 'interestRateMonthly',
+                              'isLocked', 'updatedAtMillis', 'memberUids', 'scope', 'ownerUid', 'updatedAt'
+                            ])) ||
+                           (isHouseholdMember(householdId) &&
+                            !callerIsWithdrawalRestricted(householdId) &&
+                            !existing().isLocked &&
+                            incoming().isLocked == existing().isLocked &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'balanceCents', 'pendingHoldCents', 'updatedAtMillis', 'updatedAt'
+                            ]))
+                         );
+
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(accountId);
+      }
+
+      match /homeBankTransferRequests/{requestId} {
+        allow get: if canReadHouseholdSubdoc(householdId, requestId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         incoming().keys().hasAll([
+                           'householdId', 'type', 'fromAccountId', 'initiatorMemberId',
+                           'targetMemberIds', 'amountCents', 'payoutMethod', 'note',
+                           'status', 'createdAtMillis', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'type', 'fromAccountId', 'toAccountId', 'initiatorMemberId',
+                           'targetMemberIds', 'amountCents', 'payoutMethod', 'note', 'status',
+                           'createdAtMillis', 'settledAt', 'settledByMemberId',
+                           'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidHomeBankTransferRequest(incoming(), householdId) &&
+                         incoming().status == 'PENDING_REAL_ACTION' &&
+                         isHouseholdMember(householdId) &&
+                         (
+                           (
+                             incoming().type == 'PURCHASE_APPROVAL' &&
+                             callerCanSubmitApprovalRequests(householdId) &&
+                             (isHouseholdAdmin(householdId) || incoming().initiatorMemberId == request.auth.uid)
+                           ) ||
+                           (
+                             exists(/databases/$(database)/documents/households/$(householdId)/homeBankAccounts/$(incoming().fromAccountId)) &&
+                             (
+                               isHouseholdAdmin(householdId) ||
+                               (callerCanSubmitApprovalRequests(householdId) &&
+                                incoming().initiatorMemberId == request.auth.uid &&
+                                get(/databases/$(database)/documents/households/$(householdId)/homeBankAccounts/$(incoming().fromAccountId)).data.ownerMemberId == request.auth.uid)
+                             )
+                           )
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isValidHomeBankTransferRequest(incoming(), householdId) &&
+                         existing().status in ['PENDING_REAL_ACTION', 'MARKED_PAID'] &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().type == existing().type &&
+                         incoming().fromAccountId == existing().fromAccountId &&
+                         incoming().initiatorMemberId == existing().initiatorMemberId &&
+                         incoming().targetMemberIds == existing().targetMemberIds &&
+                         incoming().amountCents == existing().amountCents &&
+                         incoming().payoutMethod == existing().payoutMethod &&
+                         incoming().note == existing().note &&
+                         incoming().createdAtMillis == existing().createdAtMillis &&
+                         incoming().memberUids == existing().memberUids &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'settledAt', 'settledByMemberId', 'updatedAt'
+                         ]) &&
+                         (
+                           (incoming().status in ['MARKED_PAID', 'SETTLED', 'DECLINED'] &&
+                            (callerCanApproveRequests(householdId) ||
+                             (request.auth.uid in existing().targetMemberIds &&
+                              (!hasAccessRecord(householdId) || callerAccess(householdId).canApproveRequests == true)))) ||
+                           (incoming().status == 'CANCELLED' &&
+                            (existing().initiatorMemberId == request.auth.uid || isHouseholdAdmin(householdId)))
+                         );
+
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(requestId);
+      }
+
+      match /homeBankTransactions/{transactionId} {
+        allow get: if canReadHouseholdSubdoc(householdId, transactionId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isHouseholdMember(householdId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll([
+                           'householdId', 'accountId', 'amountCents', 'direction', 'category',
+                           'note', 'timestampMillis', 'memberUids', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'requestId', 'accountId', 'counterpartyAccountId',
+                           'amountCents', 'direction', 'category', 'note', 'timestampMillis',
+                           'approvedByMemberId', 'memberUids', 'createdAt'
+                         ]) &&
+                         isValidHomeBankTransaction(incoming(), householdId);
+
+        allow update: if false;
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(transactionId);
+      }
+
+      match /homeBankRules/{ruleId} {
+        allow get: if canReadHouseholdSubdoc(householdId, ruleId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isHouseholdAdmin(householdId) &&
+                         isValidId(ruleId) &&
+                         incoming().keys().hasAll([
+                           'householdId', 'allowanceAmountCents', 'allowanceFrequency',
+                           'allowanceDayOfMonth', 'spendSplitPercent', 'saveSplitPercent',
+                           'giveSplitPercent', 'saveInterestRateMonthly', 'saveInterestBalanceCapCents',
+                           'adultAutonomousSpendLimitCents', 'isEnabled', 'updatedAtMillis',
+                           'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'memberId', 'allowanceAmountCents', 'allowanceFrequency',
+                           'allowanceDayOfMonth', 'spendSplitPercent', 'saveSplitPercent',
+                           'giveSplitPercent', 'saveInterestRateMonthly', 'saveInterestBalanceCapCents',
+                           'adultAutonomousSpendLimitCents', 'isEnabled', 'lastAllowanceRunAt',
+                           'lastInterestRunAt', 'updatedAtMillis', 'memberUids',
+                           'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         hasValidCreateCreator(incoming()) &&
+                         isValidHomeBankRule(incoming(), householdId);
+
+        allow update: if isHouseholdAdmin(householdId) &&
+                         isValidId(ruleId) &&
+                         isValidHomeBankRule(incoming(), householdId) &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberId', 'allowanceAmountCents', 'allowanceFrequency',
+                           'allowanceDayOfMonth', 'spendSplitPercent', 'saveSplitPercent',
+                           'giveSplitPercent', 'saveInterestRateMonthly', 'saveInterestBalanceCapCents',
+                           'adultAutonomousSpendLimitCents', 'isEnabled', 'lastAllowanceRunAt',
+                           'lastInterestRunAt', 'updatedAtMillis', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(ruleId);
+      }
+
+      match /deviceTokens/{tokenId} {
+        allow get: if canReadHouseholdSubdoc(householdId, tokenId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isHouseholdMember(householdId) &&
+                         isValidId(tokenId) &&
+                         incoming().registeredUserId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'token', 'registeredUserId', 'memberId', 'householdId',
+                           'platform', 'updatedAtMillis', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'token', 'registeredUserId', 'memberId', 'householdId',
+                           'platform', 'updatedAtMillis', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDeviceToken(incoming(), householdId);
+
+        allow update: if isHouseholdMember(householdId) &&
+                         isValidId(tokenId) &&
+                         existing().registeredUserId == request.auth.uid &&
+                         incoming().registeredUserId == existing().registeredUserId &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidDeviceToken(incoming(), householdId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'token', 'memberId', 'platform', 'updatedAtMillis', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(tokenId) &&
+                         (isAppOwner() ||
+                          (isHouseholdMember(householdId) &&
+                           (existing().registeredUserId == request.auth.uid || isHouseholdAdmin(householdId))));
+      }
+
+      match /joinRequests/{requesterUid} {
+        allow get: if isSignedIn() && isValidId(requesterUid) &&
+                      (request.auth.uid == requesterUid || isHouseholdAdmin(householdId) || isAppOwner());
+        allow list: if isHouseholdAdmin(householdId) || isAppOwner();
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == requesterUid &&
+                         isValidId(requesterUid) &&
+                         !isRevokedFromHousehold(householdId, request.auth.uid) &&
+                         incoming().keys().hasAll([
+                           'requesterUid', 'requesterName', 'requesterEmail', 'householdId',
+                           'householdName', 'shortId', 'status', 'requestedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'requesterUid', 'requesterName', 'requesterEmail', 'requesterPhotoUrl',
+                           'householdId', 'householdName', 'shortId', 'status', 'requestedAt',
+                           'assignedRole', 'reviewedByUid', 'reviewedAt'
+                         ]) &&
+                         incoming().requesterUid == request.auth.uid &&
+                         incoming().householdId == householdId &&
+                         isNonEmptyStr(incoming().requesterName, 100) &&
+                         incoming().requesterEmail is string && incoming().requesterEmail.size() <= 200 &&
+                         isOptStr(incoming(), 'requesterPhotoUrl', 1000) &&
+                         isNonEmptyStr(incoming().householdName, 80) &&
+                         incoming().shortId is string && incoming().shortId.size() == 6 &&
+                         incoming().status == 'PENDING' &&
+                         incoming().requestedAt is int && incoming().requestedAt > 0;
+
+        allow update: if isSignedIn() &&
+                         isValidId(requesterUid) &&
+                         incoming().requesterUid == existing().requesterUid &&
+                         incoming().householdId == existing().householdId &&
+                         (
+                           (
+                             isHouseholdAdmin(householdId) &&
+                             existing().status == 'PENDING' &&
+                             incoming().status in ['APPROVED', 'DECLINED'] &&
+                             incoming().reviewedByUid == request.auth.uid &&
+                             incoming().reviewedAt is int && incoming().reviewedAt > 0 &&
+                             (!('assignedRole' in incoming()) || incoming().assignedRole in ['ADMIN', 'PARTNER', 'TEEN', 'JUNIOR', 'VIEWER']) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedRole', 'reviewedByUid', 'reviewedAt'])
+                           ) ||
+                           (
+                             request.auth.uid == requesterUid &&
+                             !isRevokedFromHousehold(householdId, request.auth.uid) &&
+                             existing().status in ['PENDING', 'DECLINED'] &&
+                             incoming().status == 'PENDING' &&
+                             isNonEmptyStr(incoming().requesterName, 100) &&
+                             incoming().requestedAt is int && incoming().requestedAt > 0 &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'requesterName', 'requesterEmail', 'requesterPhotoUrl', 'requestedAt', 'shortId', 'householdName'])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(requesterUid) &&
+                         (request.auth.uid == requesterUid || isHouseholdAdmin(householdId) || isAppOwner());
+      }
+
+      match /revokedMembers/{memberUid} {
+        allow get: if isSignedIn() && isValidId(memberUid) &&
+                      (request.auth.uid == memberUid || isHouseholdAdmin(householdId) || isAppOwner());
+        allow list: if isHouseholdAdmin(householdId) || isAppOwner();
+
+        allow create, update: if isHouseholdAdmin(householdId) &&
+                                 isValidId(memberUid) &&
+                                 incoming().keys().hasAll(['uid', 'householdId', 'revokedByUid', 'revokedAt']) &&
+                                 incoming().keys().hasOnly(['uid', 'householdId', 'revokedByUid', 'revokedAt', 'email']) &&
+                                 incoming().uid == memberUid &&
+                                 incoming().householdId == householdId &&
+                                 incoming().revokedByUid == request.auth.uid &&
+                                 incoming().revokedAt is int && incoming().revokedAt > 0 &&
+                                 isOptStr(incoming(), 'email', 200);
+
+        allow delete: if isSignedIn() && isValidId(memberUid) &&
+                         (isAppOwner() ||
+                          isHouseholdAdmin(householdId) ||
+                          (request.auth.uid == memberUid && isHouseholdMember(householdId)));
+      }
+
+      match /memberPresence/{memberUid} {
+        allow get: if canReadHouseholdSubdoc(householdId, memberUid);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create, update: if isHouseholdMember(householdId) &&
+                                 isValidId(memberUid) &&
+                                 (request.auth.uid == memberUid || isHouseholdAdmin(householdId)) &&
+                                 incoming().keys().hasAll(['uid', 'displayName', 'isOnline', 'lastActiveAt']) &&
+                                 incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'role', 'isOnline', 'lastActiveAt']) &&
+                                 incoming().uid == memberUid &&
+                                 isNonEmptyStr(incoming().displayName, 100) &&
+                                 isOptStr(incoming(), 'email', 200) &&
+                                 isOptStr(incoming(), 'photoUrl', 1000) &&
+                                 (!('role' in incoming()) || incoming().role in ['ADMIN', 'PARTNER', 'TEEN', 'JUNIOR', 'VIEWER']) &&
+                                 incoming().isOnline is bool &&
+                                 incoming().lastActiveAt is int && incoming().lastActiveAt > 0;
+
+        allow delete: if isValidId(memberUid) &&
+                         (isAppOwner() ||
+                          (isHouseholdMember(householdId) &&
+                           (request.auth.uid == memberUid || isHouseholdAdmin(householdId))));
+      }
+
+      match /activityEvents/{eventId} {
+        allow get: if canReadHouseholdSubdoc(householdId, eventId);
+        allow list: if canListHouseholdSubcol(householdId);
+
+        allow create: if isHouseholdMember(householdId) &&
+                         isValidId(eventId) &&
+                         incoming().keys().hasAll([
+                           'eventId', 'householdId', 'actorUid', 'actorName', 'category',
+                           'title', 'summary', 'targetDestination', 'createdAtMillis'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'eventId', 'householdId', 'actorUid', 'actorName', 'category',
+                           'title', 'summary', 'targetDestination',
+                           'amountCents', 'currencySymbol', 'itemCount', 'actionType', 'relatedId',
+                           'createdAtMillis', 'createdAt'
+                         ]) &&
+                         incoming().eventId == eventId &&
+                         incoming().householdId == householdId &&
+                         incoming().actorUid == request.auth.uid &&
+                         isNonEmptyStr(incoming().actorName, 100) &&
+                         isNonEmptyStr(incoming().category, 40) &&
+                         isNonEmptyStr(incoming().title, 120) &&
+                         isNonEmptyStr(incoming().summary, 300) &&
+                         isNonEmptyStr(incoming().targetDestination, 60) &&
+                         (!('amountCents' in incoming()) ||
+                          (incoming().amountCents is int && incoming().amountCents >= -100000000000 && incoming().amountCents <= 100000000000)) &&
+                         (!('currencySymbol' in incoming()) || isNonEmptyStr(incoming().currencySymbol, 8)) &&
+                         (!('itemCount' in incoming()) || (incoming().itemCount is int && incoming().itemCount >= 1 && incoming().itemCount <= 500)) &&
+                         (!('actionType' in incoming()) ||
+                          incoming().actionType in ['ADDED', 'UPDATED', 'DELETED', 'PAID', 'SETTLED', 'SYNCED', 'REQUESTED']) &&
+                         isOptStr(incoming(), 'relatedId', 160) &&
+                         (!('createdAt' in incoming()) || hasValidCreatedAt(incoming())) &&
+                         incoming().createdAtMillis is int && incoming().createdAtMillis > 0;
+
+        allow update: if false;
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) && isValidId(eventId);
+      }
+
+      // ── Cloud-Synced Admin Governance & Immutable Audit Log ────────────
+
+      match /governance/{docId} {
+        allow get: if isSignedIn() && (
+          (docId == 'rules' && (isHouseholdMember(householdId) || isAppOwner())) ||
+          (docId == 'security' && (isHouseholdAdmin(householdId) || isAppOwner()))
+        );
+        allow list: if isHouseholdAdmin(householdId) || isAppOwner();
+
+        allow create: if isHouseholdAdmin(householdId) && (
+          (
+            docId == 'rules' &&
+            incoming().keys().hasAll([
+              'householdId', 'reserveTargetMonths', 'creditUtilizationAlertPercent',
+              'highTransactionAlertDollars', 'lowCheckingFloorDollars',
+              'enableAutoRollover', 'enableDuplicateDetection',
+              'enableStrictBudgetFreezeWarnings', 'enableAiAdvisorFeature',
+              'enableReceiptScanFeature', 'categoryMonthlyCaps', 'merchantRules',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'householdId', 'reserveTargetMonths', 'creditUtilizationAlertPercent',
+              'highTransactionAlertDollars', 'lowCheckingFloorDollars',
+              'enableAutoRollover', 'enableDuplicateDetection',
+              'enableStrictBudgetFreezeWarnings', 'enableAiAdvisorFeature',
+              'enableReceiptScanFeature', 'categoryMonthlyCaps', 'merchantRules',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidGovernanceRules(incoming(), householdId)
+          ) || (
+            docId == 'security' &&
+            incoming().keys().hasAll([
+              'householdId', 'blockedUsers', 'strictDeleteConfirmations',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'householdId', 'blockedUsers', 'strictDeleteConfirmations',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidGovernanceSecurity(incoming(), householdId)
+          )
+        );
+
+        allow update: if isHouseholdAdmin(householdId) &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().createdAt == existing().createdAt && (
+          (
+            docId == 'rules' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'reserveTargetMonths', 'creditUtilizationAlertPercent',
+              'highTransactionAlertDollars', 'lowCheckingFloorDollars',
+              'enableAutoRollover', 'enableDuplicateDetection',
+              'enableStrictBudgetFreezeWarnings', 'enableAiAdvisorFeature',
+              'enableReceiptScanFeature', 'categoryMonthlyCaps', 'merchantRules',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'updatedAt'
+            ]) &&
+            isValidGovernanceRules(incoming(), householdId)
+          ) || (
+            docId == 'security' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'blockedUsers', 'strictDeleteConfirmations',
+              'updatedByUid', 'updatedByName', 'updatedAtMillis', 'updatedAt'
+            ]) &&
+            isValidGovernanceSecurity(incoming(), householdId)
+          )
+        );
+
+        allow delete: if (isHouseholdAdmin(householdId) || isAppOwner()) &&
+                         (docId == 'rules' || docId == 'security');
+      }
+
+      match /adminAuditLog/{entryId} {
+        allow get, list: if isHouseholdAdmin(householdId) || isAppOwner();
+
+        allow create: if isHouseholdAdmin(householdId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'entryId', 'householdId', 'category', 'title', 'detail',
+                           'actorUid', 'actorName', 'timestampMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'entryId', 'householdId', 'category', 'title', 'detail',
+                           'actorUid', 'actorName', 'timestampMillis', 'createdAt'
+                         ]) &&
+                         isValidAdminAuditEntry(incoming(), householdId, entryId);
+
+        allow update: if false;
+        allow delete: if isAppOwner() && isValidId(entryId);
+      }
+    }
+
+    // ── App Owner User-Deletion Tombstones ──────────────────────────────
+
+    match /adminUserDeletions/{targetUid} {
+      allow get: if isSignedIn() && isValidId(targetUid) &&
+                    (request.auth.uid == targetUid || isAppOwner());
+      allow list: if isAppOwner();
+
+      allow create: if isAppOwner() &&
+                       isValidId(targetUid) &&
+                       targetUid != request.auth.uid &&
+                       incoming().keys().hasAll(['targetUid', 'deletedByUid', 'deletedAt']) &&
+                       incoming().keys().hasOnly(['targetUid', 'targetEmail', 'deletedByUid', 'deletedAt']) &&
+                       incoming().targetUid == targetUid &&
+                       incoming().deletedByUid == request.auth.uid &&
+                       incoming().deletedAt is int && incoming().deletedAt > 0 &&
+                       (!('targetEmail' in incoming()) ||
+                        (incoming().targetEmail is string &&
+                         incoming().targetEmail.size() <= 200 &&
+                         incoming().targetEmail.lower() != 'emmanuelsillah19@gmail.com'));
+
+      allow update, delete: if false;
+    }
+  }
+}

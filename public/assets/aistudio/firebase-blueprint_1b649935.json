@@ -1,0 +1,1310 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated Google user profile and cloud account metadata (strictly owner-scoped).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's Google display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's Google account email address (PII, owner-only)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["WORKING", "STUDENT_SAVINGS"],
+          "description": "Account mode summary for the registered users directory."
+        },
+        "ownerAge": {
+          "type": "integer",
+          "description": "Account owner age summary (13-120)."
+        },
+        "householdType": {
+          "type": "string",
+          "enum": ["SOLO", "COUPLE", "SINGLE_PARENT", "FAMILY"],
+          "description": "Household structure summary for the registered users directory."
+        },
+        "householdName": {
+          "type": "string",
+          "description": "Household name summary for the registered users directory."
+        },
+        "activeHouseholdId": {
+          "type": "string",
+          "description": "Active shared household ID currently selected by the user."
+        },
+        "linkedMemberId": {
+          "type": "string",
+          "description": "Linked member document ID in the active household."
+        },
+        "pendingJoinHouseholdId": {
+          "type": "string",
+          "description": "Household ID for a pending join request submitted by the user."
+        },
+        "pendingJoinHouseholdName": {
+          "type": "string",
+          "description": "Household name for a pending join request."
+        },
+        "pendingJoinShortId": {
+          "type": "string",
+          "description": "Permanent 6-character household Unique ID for a pending join request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "FinancialProfileDoc": {
+      "title": "FinancialProfileDoc",
+      "description": "Couple income baselines, emergency savings, buffers, and currency settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthlySalary": { "type": "number" },
+        "existingSavings": { "type": "number" },
+        "targetEmergencyMonths": { "type": "integer" },
+        "unplannedBufferPercent": { "type": "number" },
+        "discretionaryBudgetCap": { "type": "number" },
+        "currencySymbol": { "type": "string" },
+        "partner1Name": { "type": "string" },
+        "partner1IsVariable": { "type": "boolean" },
+        "partner1MinIncome": { "type": "number" },
+        "partner1ExpectedIncome": { "type": "number" },
+        "partner2Name": { "type": "string" },
+        "partner2IsVariable": { "type": "boolean" },
+        "partner2MinIncome": { "type": "number" },
+        "partner2ExpectedIncome": { "type": "number" },
+        "accountType": {
+          "type": "string",
+          "enum": ["WORKING", "STUDENT_SAVINGS"]
+        },
+        "ownerAge": { "type": "integer" },
+        "parentSupportEnabled": { "type": "boolean" },
+        "parentSupporterName": { "type": "string" },
+        "parentMonthlySupport": { "type": "number" },
+        "onboardingCompleted": { "type": "boolean" },
+        "householdType": {
+          "type": "string",
+          "enum": ["SOLO", "COUPLE", "SINGLE_PARENT", "FAMILY"]
+        },
+        "householdName": { "type": "string" },
+        "partner1IsWorking": { "type": "boolean" },
+        "partner2IsWorking": { "type": "boolean" },
+        "creatorUid": { "type": "string" },
+        "creatorEmail": { "type": "string" },
+        "defaultHorizonMonths": { "type": "integer" },
+        "monthlyReviewDay": { "type": "integer" },
+        "autoSyncBankBalanceOnCheckIn": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "monthlySalary",
+        "existingSavings",
+        "targetEmergencyMonths",
+        "unplannedBufferPercent",
+        "discretionaryBudgetCap",
+        "currencySymbol",
+        "partner1Name",
+        "partner1IsVariable",
+        "partner1MinIncome",
+        "partner1ExpectedIncome",
+        "partner2Name",
+        "partner2IsVariable",
+        "partner2MinIncome",
+        "partner2ExpectedIncome",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoupleMilestoneDoc": {
+      "title": "CoupleMilestoneDoc",
+      "description": "Long-term couple financial milestone (car, home, children, investments, custom).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "title": { "type": "string" },
+        "milestoneType": {
+          "type": "string",
+          "enum": ["CAR", "BIGGER_PLACE", "FUTURE_CHILDREN", "INVESTMENTS", "CUSTOM"]
+        },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "monthlyContribution": { "type": "number" },
+        "annualReturnPercent": { "type": "number" },
+        "targetDateMillis": { "type": "integer" },
+        "priority": {
+          "type": "string",
+          "enum": ["MUST_HAVE", "HIGH", "MEDIUM", "LOW"]
+        },
+        "notes": { "type": "string" },
+        "visionImageUri": { "type": "string" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "title",
+        "milestoneType",
+        "targetAmount",
+        "savedAmount",
+        "monthlyContribution",
+        "annualReturnPercent",
+        "targetDateMillis",
+        "priority",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringExpenseDoc": {
+      "title": "RecurringExpenseDoc",
+      "description": "Monthly recurring household expense.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "dueDayOfMonth": { "type": "integer" },
+        "autoPay": { "type": "boolean" },
+        "paidThisMonth": { "type": "boolean" },
+        "ownershipScope": {
+          "type": "string",
+          "enum": ["JOINT", "PERSONAL"]
+        },
+        "ownerLabel": { "type": "string" },
+        "paymentSourceLabel": { "type": "string" },
+        "sourceAccountId": { "type": "string" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "title",
+        "amount",
+        "category",
+        "dueDayOfMonth",
+        "autoPay",
+        "paidThisMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CreditCardDoc": {
+      "title": "CreditCardDoc",
+      "description": "Credit card debt balance and monthly repayment plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "cardName": { "type": "string" },
+        "currentBalance": { "type": "number" },
+        "minimumPayment": { "type": "number" },
+        "plannedMonthlyPayment": { "type": "number" },
+        "aprPercent": { "type": "number" },
+        "dueDayOfMonth": { "type": "integer" },
+        "creditLimit": { "type": "number" },
+        "last4Digits": { "type": "string" },
+        "ownerLabel": { "type": "string" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "cardName",
+        "currentBalance",
+        "minimumPayment",
+        "plannedMonthlyPayment",
+        "aprPercent",
+        "dueDayOfMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WishlistItemDoc": {
+      "title": "WishlistItemDoc",
+      "description": "Wishlist item or active purchase savings goal with optional product image URI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "linkUrl": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "priority": {
+          "type": "string",
+          "enum": ["MUST_HAVE", "HIGH", "MEDIUM", "LOW"]
+        },
+        "targetDateMillis": { "type": "integer" },
+        "category": { "type": "string" },
+        "savingsGoal": { "type": "boolean" },
+        "purchased": { "type": "boolean" },
+        "purchasedDateMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "startDateMillis": { "type": "integer" },
+        "durationType": {
+          "type": "string",
+          "enum": ["FIXED_MONTHS", "TARGET_DATE", "ONGOING"]
+        },
+        "mainSavingAccount": { "type": "string" },
+        "priorityOrder": { "type": "integer" },
+        "monthlyCapAmount": { "type": "number" },
+        "documentUri": { "type": "string" },
+        "documentName": { "type": "string" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "title",
+        "price",
+        "linkUrl",
+        "photoUri",
+        "priority",
+        "targetDateMillis",
+        "category",
+        "savingsGoal",
+        "purchased",
+        "notes",
+        "createdAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoalInstallmentDoc": {
+      "title": "GoalInstallmentDoc",
+      "description": "Monthly installment checklist entry for a savings goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "wishlistItemId": { "type": "integer" },
+        "monthIndex": { "type": "integer" },
+        "monthLabel": { "type": "string" },
+        "installmentAmount": { "type": "number" },
+        "paid": { "type": "boolean" },
+        "paidDateMillis": { "type": "integer" },
+        "sourceAccountId": { "type": "string" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "wishlistItemId",
+        "monthIndex",
+        "monthLabel",
+        "installmentAmount",
+        "paid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduledReminderDoc": {
+      "title": "ScheduledReminderDoc",
+      "description": "Scheduled transfer, withdrawal, payday check, bank verification, or trend review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "title": { "type": "string" },
+        "reminderType": {
+          "type": "string",
+          "enum": ["TRANSFER", "WITHDRAWAL", "INCOME_CHECK", "BANK_BALANCE_CHECK", "TREND_REVIEW"]
+        },
+        "amount": { "type": "number" },
+        "dayOfMonth": { "type": "integer" },
+        "linkedMilestoneId": { "type": "integer" },
+        "targetAccountNotes": { "type": "string" },
+        "completedThisMonth": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "lastCompletedMillis": { "type": "integer" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "title",
+        "reminderType",
+        "amount",
+        "dayOfMonth",
+        "targetAccountNotes",
+        "completedThisMonth",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlyCheckInDoc": {
+      "title": "MonthlyCheckInDoc",
+      "description": "Monthly income and bank balance verification log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "monthYearLabel": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "plannedCombinedIncome": { "type": "number" },
+        "actualPartner1Income": { "type": "number" },
+        "actualPartner2Income": { "type": "number" },
+        "actualCombinedIncome": { "type": "number" },
+        "incomeWasConsistent": { "type": "boolean" },
+        "plannedSavingsBalance": { "type": "number" },
+        "actualVerifiedBankBalance": { "type": "number" },
+        "balanceVariance": { "type": "number" },
+        "linkedTransferAmount": { "type": "number" },
+        "reviewNotes": { "type": "string" },
+        "actualRecurringSpending": { "type": "number" },
+        "actualOneTimeSpending": { "type": "number" },
+        "topSpendingCategoriesSummary": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "monthYearLabel",
+        "timestampMillis",
+        "plannedCombinedIncome",
+        "actualPartner1Income",
+        "actualPartner2Income",
+        "actualCombinedIncome",
+        "incomeWasConsistent",
+        "plannedSavingsBalance",
+        "actualVerifiedBankBalance",
+        "balanceVariance",
+        "linkedTransferAmount",
+        "reviewNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdMemberDoc": {
+      "title": "HouseholdMemberDoc",
+      "description": "Additional child, spouse, parent, or family member inside the single household.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["SPOUSE", "CHILD", "PARENT", "RELATIVE", "OTHER"]
+        },
+        "age": { "type": "integer" },
+        "working": { "type": "boolean" },
+        "monthlyIncome": { "type": "number" },
+        "monthlyAllowance": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "name",
+        "role",
+        "age",
+        "working",
+        "monthlyIncome",
+        "monthlyAllowance",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MoneyLocationDoc": {
+      "title": "MoneyLocationDoc",
+      "description": "Real-world money location: bank checking/savings, linked or prepaid debit card, physical cash/home safe, or investment account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "locationId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["BANK_CHECKING", "BANK_SAVINGS", "DEBIT_CARD", "CASH_SAFE", "INVESTMENT"]
+        },
+        "institutionName": { "type": "string" },
+        "last4Digits": { "type": "string" },
+        "balanceCents": { "type": "integer" },
+        "linkedAccountId": { "type": "string" },
+        "annualYieldPercent": { "type": "number" },
+        "storageLocationNote": { "type": "string" },
+        "ownerMemberId": { "type": "string" },
+        "ownerLabel": { "type": "string" },
+        "countsTowardHomeBankBacking": { "type": "boolean" },
+        "lastVerifiedAt": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "locationId",
+        "name",
+        "type",
+        "institutionName",
+        "last4Digits",
+        "balanceCents",
+        "annualYieldPercent",
+        "storageLocationNote",
+        "ownerMemberId",
+        "ownerLabel",
+        "countsTowardHomeBankBacking",
+        "lastVerifiedAt",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringDepositDoc": {
+      "title": "RecurringDepositDoc",
+      "description": "Scheduled recurring paycheck or deposit landing in a real-world money location.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "depositId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAccountId": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "frequency": {
+          "type": "string",
+          "enum": ["WEEKLY", "BIWEEKLY", "SEMI_MONTHLY", "MONTHLY"]
+        },
+        "nextPayDayOfMonth": { "type": "integer" },
+        "nextPayDateMillis": { "type": "integer" },
+        "ownerLabel": { "type": "string" },
+        "isVariable": { "type": "boolean" },
+        "expectedAmountCents": { "type": "integer" },
+        "isEnabled": { "type": "boolean" },
+        "lastPostedAt": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "depositId",
+        "title",
+        "targetAccountId",
+        "amountCents",
+        "frequency",
+        "nextPayDayOfMonth",
+        "ownerLabel",
+        "isVariable",
+        "expectedAmountCents",
+        "isEnabled",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccountTransactionDoc": {
+      "title": "AccountTransactionDoc",
+      "description": "Append-only cash-flow ledger entry recording deposits, bills, unplanned expenses, goals, investments, transfers, and reversals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "counterpartyAccountId": { "type": "string" },
+        "creditCardId": { "type": "integer" },
+        "direction": {
+          "type": "string",
+          "enum": ["DEPOSIT", "WITHDRAWAL", "TRANSFER"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PAYCHECK", "DEPOSIT", "RECURRING_BILL", "UNPLANNED_EXPENSE",
+            "GOAL_SAVINGS", "ALLOWANCE", "INVESTMENT", "CREDIT_CARD_PAYMENT",
+            "TRANSFER", "REVERSAL"
+          ]
+        },
+        "amountCents": { "type": "integer" },
+        "note": { "type": "string" },
+        "linkedEntityId": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "txId",
+        "accountId",
+        "direction",
+        "category",
+        "amountCents",
+        "note",
+        "timestampMillis",
+        "createdAt"
+      ]
+    },
+    "HouseholdDoc": {
+      "title": "HouseholdDoc",
+      "description": "Shared household membership and admin authorization container for Home Bank.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "name": { "type": "string" },
+        "shortId": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "lastJoinedInviteCode": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "appBrandName": {
+          "type": "string",
+          "description": "Optional Admin-configured household app display name (1-24 chars)."
+        },
+        "appIconPreset": {
+          "type": "string",
+          "enum": ["CLASSIC_EMERALD", "CHAMPAGNE_GOLD", "OBSIDIAN_VAULT", "WARM_IVORY", "HERITAGE_NAVY"],
+          "description": "Optional Admin-selected launcher icon preset synced across household devices."
+        },
+        "appLogoBase64": {
+          "type": "string",
+          "description": "Optional Admin-uploaded compact square custom app logo encoded as Base64 (<= 140000 chars) synced across household devices."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "memberUids", "adminUids", "createdAt", "updatedAt"]
+    },
+    "HomeBankAccountDoc": {
+      "title": "HomeBankAccountDoc",
+      "description": "Home Bank treasury backing pot, virtual member Spend/Save/Give jar, shared goal, or family loan account.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "ownerMemberId": { "type": "string" },
+        "name": { "type": "string" },
+        "accountType": {
+          "type": "string",
+          "enum": ["TREASURY_BACKING", "SPEND_JAR", "SAVE_JAR", "GIVE_JAR", "SHARED_GOAL", "LOAN_ACCOUNT"]
+        },
+        "balanceCents": { "type": "integer" },
+        "pendingHoldCents": { "type": "integer" },
+        "interestRateMonthly": { "type": "number" },
+        "isLocked": { "type": "boolean" },
+        "updatedAtMillis": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "scope": { "type": "string", "enum": ["FAMILY_SHARED", "PERSONAL_PRIVATE"] },
+        "ownerUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "ownerMemberId",
+        "name",
+        "accountType",
+        "balanceCents",
+        "pendingHoldCents",
+        "interestRateMonthly",
+        "isLocked",
+        "updatedAtMillis",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HomeBankTransferRequestDoc": {
+      "title": "HomeBankTransferRequestDoc",
+      "description": "Two-phase internal family transfer, withdrawal, or deposit request with pending hold and real-world confirmation.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "type": { "type": "string", "enum": ["INTERNAL_TRANSFER", "WITHDRAWAL", "DEPOSIT_REQUEST", "PURCHASE_APPROVAL"] },
+        "fromAccountId": { "type": "string" },
+        "toAccountId": { "type": "string" },
+        "initiatorMemberId": { "type": "string" },
+        "targetMemberIds": { "type": "array" },
+        "amountCents": { "type": "integer" },
+        "payoutMethod": { "type": "string", "enum": ["BANK_TRANSFER", "CASH"] },
+        "note": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_REAL_ACTION", "MARKED_PAID", "SETTLED", "DECLINED", "CANCELLED"]
+        },
+        "createdAtMillis": { "type": "integer" },
+        "settledAt": { "type": "integer" },
+        "settledByMemberId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "type",
+        "fromAccountId",
+        "initiatorMemberId",
+        "targetMemberIds",
+        "amountCents",
+        "payoutMethod",
+        "note",
+        "status",
+        "createdAtMillis",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HomeBankTransactionDoc": {
+      "title": "HomeBankTransactionDoc",
+      "description": "Append-only immutable double-entry Home Bank ledger record.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "requestId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "counterpartyAccountId": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "direction": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+        "category": {
+          "type": "string",
+          "enum": ["ALLOWANCE", "CHORE", "TRANSFER", "WITHDRAWAL", "INTEREST", "LOAN_REPAYMENT"]
+        },
+        "note": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "approvedByMemberId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "accountId",
+        "amountCents",
+        "direction",
+        "category",
+        "note",
+        "timestampMillis",
+        "memberUids",
+        "createdAt"
+      ]
+    },
+    "HomeBankRuleDoc": {
+      "title": "HomeBankRuleDoc",
+      "description": "Household allowance schedule, split ratios, Save-jar capped interest rate, and adult spend limits.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "allowanceAmountCents": { "type": "integer" },
+        "allowanceFrequency": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY", "MONTHLY"] },
+        "allowanceDayOfMonth": { "type": "integer" },
+        "spendSplitPercent": { "type": "integer" },
+        "saveSplitPercent": { "type": "integer" },
+        "giveSplitPercent": { "type": "integer" },
+        "saveInterestRateMonthly": { "type": "number" },
+        "saveInterestBalanceCapCents": { "type": "integer" },
+        "adultAutonomousSpendLimitCents": { "type": "integer" },
+        "isEnabled": { "type": "boolean" },
+        "lastAllowanceRunAt": { "type": "integer" },
+        "lastInterestRunAt": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "allowanceAmountCents",
+        "allowanceFrequency",
+        "allowanceDayOfMonth",
+        "spendSplitPercent",
+        "saveSplitPercent",
+        "giveSplitPercent",
+        "saveInterestRateMonthly",
+        "saveInterestBalanceCapCents",
+        "adultAutonomousSpendLimitCents",
+        "isEnabled",
+        "updatedAtMillis",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeviceTokenDoc": {
+      "title": "DeviceTokenDoc",
+      "description": "FCM device token registered by a household member for real-world transfer alerts.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string" },
+        "registeredUserId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "platform": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "token",
+        "registeredUserId",
+        "memberId",
+        "householdId",
+        "platform",
+        "updatedAtMillis",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdAccessMemberDoc": {
+      "title": "HouseholdAccessMemberDoc",
+      "description": "Household member identity, category, access role preset, custom permission flags, and child spending restrictions.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "linkedAuthUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "memberCategory": {
+          "type": "string",
+          "enum": ["OWNER", "SPOUSE", "PARENT", "TEEN", "CHILD", "RELATIVE", "OTHER"]
+        },
+        "age": { "type": "integer" },
+        "isSignedInAccount": { "type": "boolean" },
+        "isHouseholdCreator": { "type": "boolean" },
+        "accessRole": {
+          "type": "string",
+          "enum": ["ADMIN", "PARTNER", "TEEN", "JUNIOR", "VIEWER"]
+        },
+        "hasCustomOverrides": { "type": "boolean" },
+        "canEditHouseholdProfile": { "type": "boolean" },
+        "canManageAccountsAndDeposits": { "type": "boolean" },
+        "canEditBillsAndExpenses": { "type": "boolean" },
+        "canEditGoalsAndCards": { "type": "boolean" },
+        "canManageJarsAndAllowances": { "type": "boolean" },
+        "canApproveRequests": { "type": "boolean" },
+        "canManageMembersAndPermissions": { "type": "boolean" },
+        "requireApprovalForWithdrawals": { "type": "boolean" },
+        "autonomousSpendLimitCents": { "type": "integer" },
+        "lockSaveAndGiveJars": { "type": "boolean" },
+        "hideHouseholdBankBalances": { "type": "boolean" },
+        "canSubmitApprovalRequests": { "type": "boolean" },
+        "canViewAccountsHub": { "type": "boolean" },
+        "canViewGoalsHub": { "type": "boolean" },
+        "canViewPocketMoneyHub": { "type": "boolean" },
+        "canViewReportsHub": { "type": "boolean" },
+        "canEditOthersEntries": { "type": "boolean" },
+        "canDeleteItems": { "type": "boolean" },
+        "updatedAtMillis": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "memberId",
+        "displayName",
+        "email",
+        "memberCategory",
+        "age",
+        "isSignedInAccount",
+        "isHouseholdCreator",
+        "accessRole",
+        "hasCustomOverrides",
+        "canEditHouseholdProfile",
+        "canManageAccountsAndDeposits",
+        "canEditBillsAndExpenses",
+        "canEditGoalsAndCards",
+        "canManageJarsAndAllowances",
+        "canApproveRequests",
+        "canManageMembersAndPermissions",
+        "requireApprovalForWithdrawals",
+        "autonomousSpendLimitCents",
+        "lockSaveAndGiveJars",
+        "hideHouseholdBankBalances",
+        "canSubmitApprovalRequests",
+        "updatedAtMillis",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RevokedHouseholdMemberDoc": {
+      "title": "RevokedHouseholdMemberDoc",
+      "description": "Tracks signed-in users removed by a Household Admin so they require a fresh invitation to rejoin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "householdId": { "type": "string" },
+        "revokedByUid": { "type": "string" },
+        "revokedAt": { "type": "integer" },
+        "email": { "type": "string" }
+      },
+      "required": ["uid", "householdId", "revokedByUid", "revokedAt"]
+    },
+    "AdminUserDeletionDoc": {
+      "title": "AdminUserDeletionDoc",
+      "description": "Immutable tombstone written by the verified App Owner when permanently deleting a user account so Cloud Functions can remove Firebase Auth credentials and active sessions force immediate sign-out and local wipe.",
+      "type": "object",
+      "properties": {
+        "targetUid": { "type": "string" },
+        "targetEmail": { "type": "string" },
+        "deletedByUid": { "type": "string" },
+        "deletedAt": { "type": "integer" }
+      },
+      "required": ["targetUid", "deletedByUid", "deletedAt"]
+    },
+    "HouseholdInviteDoc": {
+      "title": "HouseholdInviteDoc",
+      "description": "6-character household invitation code scoped to a role preset and optional invitee email.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "householdId": { "type": "string" },
+        "householdName": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "invitedEmail": { "type": "string" },
+        "invitedName": { "type": "string" },
+        "assignedRole": {
+          "type": "string",
+          "enum": ["ADMIN", "PARTNER", "TEEN", "JUNIOR", "VIEWER"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "REVOKED"]
+        },
+        "acceptedByUid": { "type": "string" },
+        "acceptedAt": { "type": "integer" },
+        "expiresAt": { "type": "integer" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["code", "householdId", "createdByUid", "status", "assignedRole"]
+    },
+    "HouseholdDirectoryDoc": {
+      "title": "HouseholdDirectoryDoc",
+      "description": "Permanent 6-character Household Unique ID lookup entry (exact get only, non-listable).",
+      "type": "object",
+      "properties": {
+        "shortId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "householdName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["shortId", "householdId", "householdName", "ownerName", "createdByUid", "createdAt"]
+    },
+    "HouseholdJoinRequestDoc": {
+      "title": "HouseholdJoinRequestDoc",
+      "description": "Owner-approved request from a user looking up a household by its permanent 6-character Unique ID.",
+      "type": "object",
+      "properties": {
+        "requesterUid": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "requesterEmail": { "type": "string" },
+        "requesterPhotoUrl": { "type": "string" },
+        "householdId": { "type": "string" },
+        "householdName": { "type": "string" },
+        "shortId": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "DECLINED"]
+        },
+        "requestedAt": { "type": "integer" },
+        "assignedRole": {
+          "type": "string",
+          "enum": ["ADMIN", "PARTNER", "TEEN", "JUNIOR", "VIEWER"]
+        },
+        "reviewedByUid": { "type": "string" },
+        "reviewedAt": { "type": "integer" }
+      },
+      "required": ["requesterUid", "requesterName", "requesterEmail", "householdId", "householdName", "shortId", "status", "requestedAt"]
+    },
+    "MemberPresenceDoc": {
+      "title": "MemberPresenceDoc",
+      "description": "Live online/offline presence status for a household member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["ADMIN", "PARTNER", "TEEN", "JUNIOR", "VIEWER"]
+        },
+        "isOnline": { "type": "boolean" },
+        "lastActiveAt": { "type": "integer" }
+      },
+      "required": ["uid", "displayName", "isOnline", "lastActiveAt"]
+    },
+    "HouseholdActivityEventDoc": {
+      "title": "HouseholdActivityEventDoc",
+      "description": "Append-only household activity event triggering real-time family push notifications.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "targetDestination": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "currencySymbol": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "actionType": { "type": "string" },
+        "relatedId": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "householdId", "actorUid", "actorName", "category", "title", "summary", "targetDestination", "createdAtMillis"]
+    },
+    "HouseholdGovernanceRulesDoc": {
+      "title": "HouseholdGovernanceRulesDoc",
+      "description": "Cloud-synced household financial guardrails, spend caps, merchant auto-categorization rules, and feature switches readable by all household members and writable only by Household Admins.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "reserveTargetMonths": { "type": "integer" },
+        "creditUtilizationAlertPercent": { "type": "integer" },
+        "highTransactionAlertDollars": { "type": "number" },
+        "lowCheckingFloorDollars": { "type": "number" },
+        "enableAutoRollover": { "type": "boolean" },
+        "enableDuplicateDetection": { "type": "boolean" },
+        "enableStrictBudgetFreezeWarnings": { "type": "boolean" },
+        "enableAiAdvisorFeature": { "type": "boolean" },
+        "enableReceiptScanFeature": { "type": "boolean" },
+        "categoryMonthlyCaps": { "type": "object" },
+        "merchantRules": { "type": "array" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "reserveTargetMonths",
+        "creditUtilizationAlertPercent",
+        "highTransactionAlertDollars",
+        "lowCheckingFloorDollars",
+        "enableAutoRollover",
+        "enableDuplicateDetection",
+        "enableStrictBudgetFreezeWarnings",
+        "enableAiAdvisorFeature",
+        "enableReceiptScanFeature",
+        "categoryMonthlyCaps",
+        "merchantRules",
+        "updatedByUid",
+        "updatedByName",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HouseholdGovernanceSecurityDoc": {
+      "title": "HouseholdGovernanceSecurityDoc",
+      "description": "Admin-only cloud-synced household blocklist and security policy controls.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "blockedUsers": { "type": "array" },
+        "strictDeleteConfirmations": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId",
+        "blockedUsers",
+        "strictDeleteConfirmations",
+        "updatedByUid",
+        "updatedByName",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminAuditLogDoc": {
+      "title": "AdminAuditLogDoc",
+      "description": "Immutable append-only Admin audit trail synced across Household Admin devices.",
+      "type": "object",
+      "properties": {
+        "entryId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "entryId",
+        "householdId",
+        "category",
+        "title",
+        "detail",
+        "actorUid",
+        "actorName",
+        "timestampMillis",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Authenticated user account metadata (strictly isolated to owner)."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FinancialProfileDoc" },
+      "description": "User's household financial profile document."
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/CoupleMilestoneDoc" },
+      "description": "User's household life milestones."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/RecurringExpenseDoc" },
+      "description": "User's monthly recurring expenses."
+    },
+    "/users/{userId}/creditCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CreditCardDoc" },
+      "description": "User's credit cards and payoff plans."
+    },
+    "/users/{userId}/wishlistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/WishlistItemDoc" },
+      "description": "User's wishlist items and savings goals."
+    },
+    "/users/{userId}/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/GoalInstallmentDoc" },
+      "description": "User's monthly savings goal installments."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ScheduledReminderDoc" },
+      "description": "User's scheduled transfer, withdrawal, and check-in reminders."
+    },
+    "/users/{userId}/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/MonthlyCheckInDoc" },
+      "description": "User's monthly payday and bank balance check-in logs."
+    },
+    "/users/{userId}/householdMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/HouseholdMemberDoc" },
+      "description": "User's added household and family members."
+    },
+    "/users/{userId}/moneyLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/MoneyLocationDoc" },
+      "description": "User's real-world bank accounts, debit cards, home safe cash, and investments."
+    },
+    "/users/{userId}/recurringDeposits/{depositId}": {
+      "schema": { "$ref": "#/entities/RecurringDepositDoc" },
+      "description": "User's scheduled recurring paychecks and deposits into real-world accounts."
+    },
+    "/users/{userId}/accountTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/AccountTransactionDoc" },
+      "description": "Editable cash-flow activity ledger across real-world accounts and credit cards."
+    },
+    "/users/{userId}/personalFinances/{itemId}": {
+      "schema": { "type": "object" },
+      "description": "User's private personal finance scoped items."
+    },
+    "/households/{householdId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FinancialProfileDoc" },
+      "description": "Shared household financial profile document."
+    },
+    "/households/{householdId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/CoupleMilestoneDoc" },
+      "description": "Shared household life milestones."
+    },
+    "/households/{householdId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/RecurringExpenseDoc" },
+      "description": "Shared household recurring expenses."
+    },
+    "/households/{householdId}/creditCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CreditCardDoc" },
+      "description": "Shared household credit cards and payoff plans."
+    },
+    "/households/{householdId}/wishlistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/WishlistItemDoc" },
+      "description": "Shared household wishlist items and savings goals."
+    },
+    "/households/{householdId}/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/GoalInstallmentDoc" },
+      "description": "Shared household savings goal installments."
+    },
+    "/households/{householdId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ScheduledReminderDoc" },
+      "description": "Shared household scheduled reminders."
+    },
+    "/households/{householdId}/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/MonthlyCheckInDoc" },
+      "description": "Shared household monthly check-in logs."
+    },
+    "/households/{householdId}/householdMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/HouseholdMemberDoc" },
+      "description": "Shared household family members."
+    },
+    "/households/{householdId}/moneyLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/MoneyLocationDoc" },
+      "description": "Shared household real-world money locations."
+    },
+    "/households/{householdId}/recurringDeposits/{depositId}": {
+      "schema": { "$ref": "#/entities/RecurringDepositDoc" },
+      "description": "Shared household scheduled paychecks and deposits."
+    },
+    "/households/{householdId}/accountTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/AccountTransactionDoc" },
+      "description": "Shared household cash-flow ledger."
+    },
+    "/households/{householdId}/sharedFinances/{itemId}": {
+      "schema": { "type": "object" },
+      "description": "Shared household general finance items."
+    },
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/HouseholdDoc" },
+      "description": "Shared household membership and Home Bank admin container."
+    },
+    "/households/{householdId}/homeBankAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/HomeBankAccountDoc" },
+      "description": "Home Bank treasury backing pot and virtual member jars."
+    },
+    "/households/{householdId}/homeBankTransferRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/HomeBankTransferRequestDoc" },
+      "description": "Two-phase Home Bank transfer and withdrawal requests."
+    },
+    "/households/{householdId}/homeBankTransactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/HomeBankTransactionDoc" },
+      "description": "Immutable append-only double-entry Home Bank transaction ledger."
+    },
+    "/households/{householdId}/homeBankRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/HomeBankRuleDoc" },
+      "description": "Home Bank allowance, split ratio, interest rate, and spend limit rules."
+    },
+    "/households/{householdId}/deviceTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/DeviceTokenDoc" },
+      "description": "FCM push tokens mapped to household members."
+    },
+    "/households/{householdId}/accessMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/HouseholdAccessMemberDoc" },
+      "description": "Synced household user directory, categories, role presets, custom permission toggles, and child restrictions."
+    },
+    "/households/{householdId}/revokedMembers/{memberUid}": {
+      "schema": { "$ref": "#/entities/RevokedHouseholdMemberDoc" },
+      "description": "Admin-removed member records enforcing invite-only rejoining."
+    },
+    "/households/{householdId}/joinRequests/{requesterUid}": {
+      "schema": { "$ref": "#/entities/HouseholdJoinRequestDoc" },
+      "description": "Owner-approved join requests submitted via permanent Household Unique ID."
+    },
+    "/households/{householdId}/memberPresence/{memberUid}": {
+      "schema": { "$ref": "#/entities/MemberPresenceDoc" },
+      "description": "Live online/offline status for household members."
+    },
+    "/households/{householdId}/activityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/HouseholdActivityEventDoc" },
+      "description": "Append-only household activity events driving family notifications."
+    },
+    "/households/{householdId}/governance/rules": {
+      "schema": { "$ref": "#/entities/HouseholdGovernanceRulesDoc" },
+      "description": "Shared household financial guardrails, category spend caps, merchant auto-tag rules, and feature switches."
+    },
+    "/households/{householdId}/governance/security": {
+      "schema": { "$ref": "#/entities/HouseholdGovernanceSecurityDoc" },
+      "description": "Admin-only household blocklist and strict confirmation controls."
+    },
+    "/households/{householdId}/adminAuditLog/{entryId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLogDoc" },
+      "description": "Immutable append-only Admin audit trail readable and creatable strictly by Household Admins."
+    },
+    "/householdInvites/{code}": {
+      "schema": { "$ref": "#/entities/HouseholdInviteDoc" },
+      "description": "Role-tagged 6-character household invite codes."
+    },
+    "/householdDirectory/{shortId}": {
+      "schema": { "$ref": "#/entities/HouseholdDirectoryDoc" },
+      "description": "Exact-lookup permanent 6-character Household Unique ID directory."
+    },
+    "/adminUserDeletions/{targetUid}": {
+      "schema": { "$ref": "#/entities/AdminUserDeletionDoc" },
+      "description": "App Owner user-deletion tombstones triggering server-side Firebase Auth removal and live client sign-out."
+    }
+  }
+}

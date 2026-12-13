@@ -1,0 +1,6 @@
+{
+  "name": "FamilyOS",
+  "description": "Unified household operating system for kitchen & meal planning, chores, wardrobe, body care, family relationships, shared calendar, and annual gift budgeting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
